@@ -72,6 +72,7 @@
           <button class="sidebar-link" type="button" data-nav="report-settings"><span class="nav-icon" aria-hidden="true">⚙</span>Report Settings</button>
           <button class="sidebar-link" type="button" data-nav="backup"><span class="nav-icon" aria-hidden="true">▣</span>Backup &amp; Restore</button>
           <button class="sidebar-link" type="button" data-nav="migration"><span class="nav-icon" aria-hidden="true">⇄</span>Legacy Migration</button>
+          <button class="sidebar-link" type="button" data-nav="study-library"><span class="nav-icon" aria-hidden="true">▣</span>Study Library</button>
           <div class="sidebar-bottom"><span class="sidebar-security"><span class="security-dot"></span>Encrypted local Vault</span></div>
         </aside>
         <div class="workspace-main" id="workspace-main" aria-live="polite">
@@ -237,6 +238,20 @@
             <strong>MST legacy auxiliary retention is enabled.</strong>
             <span>Custom Bank data, archived IDs, revisions, private Guidance and Settings are preserved inside the Unified Vault as encrypted archive assets. They remain inactive until separately reviewed and approved for controlled import.</span>
           </div>
+        </section>
+        <section id="study-library-panel" class="panel study-library-panel" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">SOURCE-BASED LEARNING</p><h2>Study Library</h2>
+              <p class="muted">Browse the source structure of the General English test collection and the professional Maritime English course. Page references point to the uploaded editions.</p>
+            </div>
+          </div>
+          <div class="study-library-controls">
+            <label>Search topics, lessons or grammar<input id="study-search" type="search" placeholder="e.g. Present Perfect, bunkering, pilotage"></label>
+            <label>Source<select id="study-source"><option value="ALL">All sources</option></select></label>
+            <span id="study-library-count" class="study-library-count">Loading source catalog…</span>
+          </div>
+          <div id="study-library-results" class="study-library-results"><p class="muted">Loading source catalog…</p></div>
+          <p class="study-library-note"><strong>Source fidelity:</strong> this first integration adds the verified book structure and page-level references. Original test wording and answer keys are not yet treated as a validated digital question bank. No automatic scoring, speech recognition or AI evaluation is used.</p>
         </section>
       </section>
         </div>
