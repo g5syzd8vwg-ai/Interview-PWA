@@ -438,7 +438,7 @@ try {
   assert.equal(await page.locator("#register-search").inputValue(), "");
   assert.equal(await page.locator("#editor-content").textContent(), "");
   assert.equal(await page.locator("#mst-signature-preview img").count(), 0);
-  await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await page.locator("#vault-passphrase").fill("1234");
   await page.locator("#vault-submit").click();
   await visible("#app-screen");
   await page.waitForFunction(() =>
@@ -476,7 +476,7 @@ try {
   await restorePage.locator("#vault-restore-form").waitFor({ state: "visible" });
   await restorePage.locator("#restore-file").setInputFiles(backupPath);
   await restorePage.locator("#restore-backup-passphrase").fill("synthetic-backup-passphrase-2026");
-  await restorePage.locator("#restore-vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await restorePage.locator("#restore-vault-passphrase").fill("1234");
   await restorePage.locator("#restore-vault-submit").click();
   await restorePage.locator("#app-screen").waitFor({ state: "visible" });
   await restorePage.locator('.sidebar-link[data-nav="register"]').click();
@@ -495,7 +495,7 @@ try {
   mobilePage.on("pageerror", error => pageErrors.push(error.message));
   await mobilePage.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await mobilePage.locator("#vault-form").waitFor({ state: "visible" });
-  await mobilePage.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await mobilePage.locator("#vault-passphrase").fill("1234");
   await mobilePage.locator("#vault-submit").click();
   await mobilePage.locator("#app-screen").waitFor({ state: "visible" });
   await mobilePage.locator('.sidebar-link[data-nav="register"]').click();
