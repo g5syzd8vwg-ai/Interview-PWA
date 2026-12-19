@@ -477,6 +477,26 @@ try {
   await restorePage.locator("#restore-file").setInputFiles(backupPath);
   await restorePage.locator("#restore-backup-passphrase").fill("synthetic-backup-passphrase-2026");
   await restorePage.locator("#restore-vault-passphrase").fill("1234");
+  const restoreFormState = await restorePage.locator("#vault-restore-form").evaluate(form => {
+    const fields = [...form.querySelectorAll("input")].map(input => ({
+      id: input.id, required: input.required, valid: input.checkValidity(),
+      valueLength: input.value.length, validationMessage: input.validationMessage
+    }));
+    return { valid: form.checkValidity(), fields };
+  });
+  assert.equal(restoreFormState.valid, true,
+    "Restore form is blocked by native browser validation: " + JSON.stringify(restoreFormState.fields));
+  await restorePage.evaluate(() => {
+    window.__restoreSubmitObserved = false;
+    window.__restoreInvalidObserved = [];
+    const form = document.querySelector("#vault-restore-form");
+    form.addEventListener("submit", () => { window.__restoreSubmitObserved = true; }, true);
+    form.addEventListener("invalid", event => {
+      window.__restoreInvalidObserved.push({
+        id: event.target.id, message: event.target.validationMessage
+      });
+    }, true);
+  });
   await restorePage.locator("#restore-vault-submit").click();
   await restorePage.waitForFunction(() =>
     !document.querySelector("#app-screen")?.hidden ||
