@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./unified.css">
   <title>Seafarer Interview</title>
-  <script type="module" src="./unified-app.mjs?v=20261218-1919"></script>
+  <script type="module" src="./unified-app.mjs?v=20261219-pinfix"></script>
 </head>
 <body>
   <header class="topbar">
@@ -37,8 +37,8 @@
           <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
         </div>
         <form id="vault-form" class="vault-form">
-          <label id="vault-credential-label" for="vault-passphrase">Vault passphrase</label>
-          <input id="vault-passphrase" type="password" autocomplete="current-password" required placeholder="Enter your Vault credential">
+          <label id="vault-credential-label" for="vault-passphrase">Four-digit Vault PIN</label>
+          <input id="vault-passphrase" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required placeholder="Enter 4-digit PIN">
           <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
           <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
@@ -49,14 +49,14 @@
           <label for="restore-backup-passphrase">Backup passphrase</label>
           <input id="restore-backup-passphrase" type="password" minlength="12" required autocomplete="off">
           <label for="restore-vault-passphrase">Original Vault passphrase</label>
-          <input id="restore-vault-passphrase" type="password" minlength="4" required autocomplete="off" placeholder="Original Vault PIN or passphrase">
+          <input id="restore-vault-passphrase" type="password" minlength="12" required autocomplete="off">
           <button id="restore-vault-submit" class="button button-secondary" type="submit">Verify and Restore Backup</button>
           <p id="restore-vault-message" class="form-message" role="status" aria-live="polite"></p>
           <p class="small-help">Restore is permitted only in a new, empty browser Vault. Both passphrases are required.</p>
         </form>
         <div class="security-note">
           <strong>Important</strong>
-          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Vault access uses a four-digit PIN for convenience. This is weaker against offline guessing than a long passphrase. Keep encrypted backups protected with a separate strong passphrase.</span>
+          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Vault access uses the configured four-digit PIN. Never reuse the legacy MST PIN. Keep the encrypted backup passphrase separate from the Vault PIN.</span>
         </div>
       </section>
     </section>
@@ -162,7 +162,7 @@
               <p id="guidance-status-oow" class="muted">Not imported in this Vault.</p>
             </article>
             <article class="guidance-module-card">
-              <strong>MST — Master / Chief Officer</strong><small>657 records · four fields · Owner approved</small>
+              <strong>MST — Master / Chief Officer</strong><small>658 records · four fields · review required</small>
               <label>MST private Guidance JSON<input id="guidance-file-mst" type="file" accept="application/json,.json"></label>
               <label>MST Guidance review index JSON<input id="guidance-review-mst" type="file" accept="application/json,.json"></label>
               <button id="guidance-import-mst" class="button button-secondary" type="button">Validate and Import MST Guidance</button>
@@ -188,16 +188,6 @@
         </section>
         <section id="backup-panel" class="panel backup-panel">
           <div><p class="eyebrow">VAULT RECOVERY</p><h2>Encrypted Backup</h2><p class="muted">Create a password-encrypted backup of the existing Vault. Records remain encrypted inside the archive. Use a unique, randomly generated passphrase (16+ characters recommended); keep it separate from the original Vault passphrase.</p></div>
-          <form id="vault-pin-form" class="backup-form">
-            <h3>Change Vault login method</h3>
-            <p class="small-help">Switch securely between a four-digit PIN and a passphrase of at least 12 characters. Your interview data and encryption key remain unchanged.</p>
-            <label for="pin-current-credential">Current Vault credential<input id="pin-current-credential" type="password" required autocomplete="current-password"></label>
-            <label for="pin-new-mode">New Vault login method<select id="pin-new-mode"><option value="pin">Four-digit PIN</option><option value="passphrase">12-character passphrase</option></select></label>
-            <label for="pin-new-value">New credential<input id="pin-new-value" type="password" required autocomplete="new-password"></label>
-            <label for="pin-confirm-value">Confirm new credential<input id="pin-confirm-value" type="password" required autocomplete="new-password"></label>
-            <button class="button button-secondary" type="submit">Change Vault login method</button>
-            <p id="vault-pin-message" class="form-message" role="status" aria-live="polite"></p>
-          </form>
           <form id="backup-form" class="backup-form">
             <label for="backup-passphrase">New backup passphrase<input id="backup-passphrase" type="password" minlength="12" required autocomplete="new-password"></label>
             <label for="backup-passphrase-confirm">Confirm backup passphrase<input id="backup-passphrase-confirm" type="password" minlength="12" required autocomplete="new-password"></label>
