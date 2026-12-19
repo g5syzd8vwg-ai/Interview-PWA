@@ -323,9 +323,20 @@ export function createUnifiedVaultRepository({
       const meta = await readValue("meta", META_KEY);
       const recordCount = await this.count();
       const privateAssetCount = (await readAll("privateAssets")).length;
+      const validMode = meta?.authMode === "pin" || meta?.authMode === "passphrase";
+      const metadataState = !meta ? "not-initialized" :
+        (!validMode ? "missing-or-invalid-auth-mode" :
+        (meta.format !== "UNIFIED-SEAFARER-VAULT" ||
+         ![1, UNIFIED_VAULT_DB_VERSION].includes(meta.version) ||
+         meta.kdf !== "PBKDF2-HMAC-SHA-256" ||
+         meta.iterations !== UNIFIED_VAULT_KDF_ITERATIONS ||
+         meta.cipher !== "AES-256-GCM" ||
+         typeof meta.salt !== "string" || typeof meta.wrapIv !== "string" ||
+         typeof meta.wrappedKey !== "string" ? "invalid-key-metadata" : "valid"));
       return Object.freeze({
         initialized: Boolean(meta),
         authMode: meta?.authMode === "pin" ? "pin" : "passphrase",
+        metadataState,
         unlocked: dataKey !== null,
         recordCount,
         privateAssetCount,
@@ -386,9 +397,10 @@ export function createUnifiedVaultRepository({
           meta.cipher !== "AES-256-GCM") {
         throw new Error("Unified Vault metadata is missing or unsupported.");
       }
+      let masterRaw;
       try {
         const wrappingKey = await deriveWrappingKey(passphrase, decodeBase64(meta.salt), authMode);
-        const masterRaw = await decryptWithKey(
+        masterRaw = await decryptWithKey(
           wrappingKey,
           { iv: meta.wrapIv, cipher: meta.wrappedKey },
           VAULT_AAD
@@ -401,10 +413,11 @@ export function createUnifiedVaultRepository({
           false,
           ["encrypt", "decrypt"]
         );
-        masterRaw.fill(0);
       } catch {
         dataKey = null;
-        throw new Error("Vault unlock failed: invalid passphrase or corrupted key metadata.");
+        throw new Error("Vault could not be unlocked. The PIN may be incorrect, or the wrapped master key may be damaged. Existing Vault data has not been changed.");
+      } finally {
+        masterRaw?.fill(0);
       }
       return true;
     },
