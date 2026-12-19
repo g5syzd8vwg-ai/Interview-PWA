@@ -94,7 +94,24 @@ function addParagraph(cell, value) {
   const pPr=templateP?.getElementsByTagNameNS(W,"pPr")[0];
   const rPr=templateRun?.getElementsByTagNameNS(W,"rPr")[0];
   if(pPr) p.appendChild(pPr.cloneNode(true));
-  if(rPr) r.appendChild(rPr.cloneNode(true));
+  if(rPr) {
+    const questionRPr=rPr.cloneNode(true);
+    // The approved filled Rev.2 reference uses 8 pt for question text,
+    // while competency headings remain 11 pt. Explicitly override both
+    // Word size properties so inherited styles cannot enlarge the question.
+    let size=questionRPr.getElementsByTagNameNS(W,"sz")[0];
+    if(!size) { size=doc.createElementNS(W,"w:sz"); questionRPr.appendChild(size); }
+    size.setAttributeNS(W,"w:val","16");
+    let complexSize=questionRPr.getElementsByTagNameNS(W,"szCs")[0];
+    if(!complexSize) { complexSize=doc.createElementNS(W,"w:szCs"); questionRPr.appendChild(complexSize); }
+    complexSize.setAttributeNS(W,"w:val","16");
+    r.appendChild(questionRPr);
+  } else {
+    const questionRPr=doc.createElementNS(W,"w:rPr");
+    const size=doc.createElementNS(W,"w:sz"); size.setAttributeNS(W,"w:val","16");
+    const complexSize=doc.createElementNS(W,"w:szCs"); complexSize.setAttributeNS(W,"w:val","16");
+    questionRPr.appendChild(size); questionRPr.appendChild(complexSize); r.appendChild(questionRPr);
+  }
   t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
   r.appendChild(t);p.appendChild(r);cell.appendChild(p);
 }
