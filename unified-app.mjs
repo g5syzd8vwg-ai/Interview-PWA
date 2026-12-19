@@ -1,5 +1,6 @@
 import { createUnifiedInterviewWorkspace } from "./platform/create-unified-interview-workspace.mjs";
 import { downloadWordReport } from "./word-report.mjs";
+import { initStudyLibrary } from "./study-library.mjs";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -836,6 +837,11 @@ const DASHBOARD_NAV_VIEWS = {
     title: "Legacy Migration",
     description: "Review and transfer eligible records from legacy interview Vaults.",
     panel: "#legacy-migration-panel"
+  },
+  "study-library": {
+    title: "Study Library",
+    description: "Browse source-based General English tests and professional Maritime English lessons.",
+    panel: "#study-library-panel"
   }
 };
 function setDashboardNavActive(navId) {
@@ -859,7 +865,7 @@ function navigateDashboard(navId) {
   $("#module-grid").hidden = navId !== "new-interview";
   $("#selection-panel").hidden = navId !== "new-interview" || !state.selectedModule;
 
-  for (const panelId of ["register-panel", "guidance-panel", "report-settings-panel", "backup-panel", "legacy-migration-panel"]) {
+  for (const panelId of ["register-panel", "guidance-panel", "report-settings-panel", "backup-panel", "legacy-migration-panel", "study-library-panel"]) {
     $(`#${panelId}`).hidden = view.panel !== `#${panelId}`;
   }
   heading.scrollIntoView({ behavior: "auto", block: "start" });
@@ -1627,6 +1633,7 @@ function bindUI() {
 }
 
 bindUI();
+initStudyLibrary();
 initialize();
 
 // Register the online-only Service Worker from the same-origin module context.
