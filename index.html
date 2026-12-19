@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./unified.css">
   <title>Seafarer Interview</title>
-  <script type="module" src="./unified-app.mjs?v=20261219-uibindfix"></script>
+  <script type="module" src="./unified-app.mjs?v=20261219-restorepinfix"></script>
 </head>
 <body>
   <header class="topbar">
@@ -48,11 +48,11 @@
           <input id="restore-file" type="file" accept="application/json,.json" required>
           <label for="restore-backup-passphrase">Backup passphrase</label>
           <input id="restore-backup-passphrase" type="password" minlength="12" required autocomplete="off">
-          <label for="restore-vault-passphrase">Original Vault passphrase</label>
-          <input id="restore-vault-passphrase" type="password" minlength="12" required autocomplete="off">
+          <label for="restore-vault-passphrase">Original Vault PIN or passphrase</label>
+          <input id="restore-vault-passphrase" type="password" minlength="4" maxlength="256" required autocomplete="off">
           <button id="restore-vault-submit" class="button button-secondary" type="submit">Verify and Restore Backup</button>
           <p id="restore-vault-message" class="form-message" role="status" aria-live="polite"></p>
-          <p class="small-help">Restore is permitted only in a new, empty browser Vault. Both passphrases are required.</p>
+          <p class="small-help">Restore is permitted only in a new, empty browser Vault. Enter the original four-digit PIN or passphrase used to unlock the source Vault, together with the separate backup passphrase.</p>
         </form>
         <div class="security-note">
           <strong>Important</strong>
