@@ -23,6 +23,8 @@ test("CE export maps the full Form 001 record, including all 14 competency rows"
   ]) assert.ok(source.includes(field), "Missing mapping for " + field);
   assert.ok(source.includes("qs.length!==14"));
   assert.ok(source.includes("competency row"));
+  assert.ok(source.includes('size.setAttributeNS("w:val","16")') || source.includes('setAttributeNS("w:val","16")'));
+  assert.ok(source.includes("8 pt for question text"));
 });
 
 test("Word export handler awaits template loading and surfaces export errors", () => {
