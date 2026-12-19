@@ -10,6 +10,7 @@ on:
       - 'manifest.webmanifest'
       - 'service-worker.js'
       - 'unified-app.mjs'
+      - 'study-library.mjs'
       - 'word-report.mjs'
       - 'unified.css'
       - 'data/**'
@@ -45,6 +46,7 @@ jobs:
       - name: Validate Unified PWA source
         run: |
           node --check unified-app.mjs
+          node --check study-library.mjs
           node --check word-report.mjs
           node --check ce-report.js
           node --check eow-report.js
@@ -63,6 +65,7 @@ jobs:
               pathlib.Path('data/eow-question-bank.json'),
               pathlib.Path('data/oow-question-bank.json'),
               pathlib.Path('data/mst-question-bank.json'),
+              pathlib.Path('data/study-library-catalog.json'),
           ]:
               json.loads(p.read_text(encoding='utf-8'))
               print('JSON OK:', p)
@@ -83,7 +86,7 @@ jobs:
           p.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           json.loads(p.read_text(encoding='utf-8'))
           PY
-          cp unified-app.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
+          cp unified-app.mjs study-library.mjs unified.css UNIFIED_PWA_README_RU.md dist/Unified-Seafarer-Interview/
           cp -R data modules platform assets dist/Unified-Seafarer-Interview/
           cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js word-report.mjs dist/Unified-Seafarer-Interview/
           mkdir -p dist/Unified-Seafarer-Interview/docs
