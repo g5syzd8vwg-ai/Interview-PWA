@@ -478,7 +478,14 @@ try {
   await restorePage.locator("#restore-backup-passphrase").fill("synthetic-backup-passphrase-2026");
   await restorePage.locator("#restore-vault-passphrase").fill("1234");
   await restorePage.locator("#restore-vault-submit").click();
-  await restorePage.locator("#app-screen").waitFor({ state: "visible" });
+  await restorePage.waitForFunction(() =>
+    !document.querySelector("#app-screen")?.hidden ||
+    Boolean(document.querySelector("#restore-vault-message")?.textContent?.trim()),
+    { timeout: 30000 }
+  );
+  const restoreMessage = await restorePage.locator("#restore-vault-message").textContent();
+  assert.equal(await restorePage.locator("#app-screen").isVisible(), true,
+    "Vault restore failed: " + (restoreMessage || "no restore error message was shown"));
   await restorePage.locator('.sidebar-link[data-nav="register"]').click();
   await restorePage.locator("#register-list .register-row").first().waitFor({ state: "visible" });
   assert.equal(await restorePage.locator("#register-list .register-row").count(), 4,
