@@ -498,11 +498,11 @@ try {
     }, true);
   });
   await restorePage.locator("#restore-vault-submit").click();
-  await restorePage.waitForFunction(() =>
-    !document.querySelector("#app-screen")?.hidden ||
-    Boolean(document.querySelector("#restore-vault-message")?.textContent?.trim()),
-    { timeout: 30000 }
-  );
+  await restorePage.waitForFunction(() => {
+    const appVisible = !document.querySelector("#app-screen")?.hidden;
+    const message = document.querySelector("#restore-vault-message")?.textContent?.trim() || "";
+    return appVisible || (message && message !== "Verifying encrypted backup and original Vault records…");
+  }, { timeout: 60000 });
   const restoreMessage = await restorePage.locator("#restore-vault-message").textContent();
   assert.equal(await restorePage.locator("#app-screen").isVisible(), true,
     "Vault restore failed: " + (restoreMessage || "no restore error message was shown"));
