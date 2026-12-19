@@ -23,7 +23,7 @@ test("CE export maps the full Form 001 record, including all 14 competency rows"
   ]) assert.ok(source.includes(field), "Missing mapping for " + field);
   assert.ok(source.includes("qs.length!==14"));
   assert.ok(source.includes("competency row"));
-  assert.ok(source.includes('size.setAttributeNS("w:val","16")') || source.includes('setAttributeNS("w:val","16")'));
+  assert.ok(source.includes('setAttributeNS(W,"w:val","16")'), "Question runs must explicitly set 8 pt (16 half-points).");
   assert.ok(source.includes("8 pt for question text"));
 });
 
