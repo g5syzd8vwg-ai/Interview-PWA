@@ -37,8 +37,8 @@
           <p id="vault-description" class="muted">Candidate and interview data remain encrypted in this browser.</p>
         </div>
         <form id="vault-form" class="vault-form">
-          <label for="vault-passphrase">Vault passphrase</label>
-          <input id="vault-passphrase" type="password" minlength="12" autocomplete="current-password" required placeholder="At least 12 characters">
+          <label id="vault-credential-label" for="vault-passphrase">Four-digit Vault PIN</label>
+          <input id="vault-passphrase" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="current-password" required placeholder="Enter 4-digit PIN">
           <button id="vault-submit" class="button button-primary" type="submit">Unlock Vault</button>
           <p id="vault-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
@@ -56,7 +56,7 @@
         </form>
         <div class="security-note">
           <strong>Important</strong>
-          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Use a unique, randomly generated passphrase; 16+ characters is recommended. Never reuse the legacy MST PIN. Keep backup and Vault passphrases separate.</span>
+          <span>This is a pre-release workspace. Do not enter real candidate data before independent security review and owner release approval. Vault access uses the configured four-digit PIN. Never reuse the legacy MST PIN. Keep the encrypted backup passphrase separate from the Vault PIN.</span>
         </div>
       </section>
     </section>
