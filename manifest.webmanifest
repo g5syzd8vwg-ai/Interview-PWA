@@ -1,5 +1,5 @@
 {
-  "name": "Unified Seafarer Interview — Form 001",
+  "name": "Seafarer Interview",
   "short_name": "Seafarer Interview",
   "id": "./unified.html",
   "start_url": "./unified.html",
@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#f5f7fa",
   "theme_color": "#12243a",
-  "description": "Unified online-only seafarer interview workspace. Interview records remain encrypted in the local browser Vault.",
+  "description": "Online-only seafarer interview workspace. Interview records remain encrypted in the local browser Vault.",
   "icons": [
     {
       "src": "./assets/unified-app-icon.svg",
