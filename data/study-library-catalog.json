@@ -1,0 +1,519 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "source-catalog",
+  "assessmentMode": "manual-study-only",
+  "sources": [
+    {
+      "id": "MUSAGULOVA_CHERNICHENKO_2019",
+      "title": "English Language — Tests and Assessment Tasks for English for Seafarers",
+      "authors": [
+        "R. E. Musagulova",
+        "I. A. Chernichenko"
+      ],
+      "publisher": "МГАВТ",
+      "year": 2019,
+      "totalPages": 49,
+      "language": "English and Russian",
+      "purpose": "Tests and control tasks accompanying the coursebook English for Seafarers. Intended for control and self-study.",
+      "sections": [
+        {
+          "id": "MC_UNITS_1_8",
+          "title": "Choose the correct answer — Units 1–8",
+          "pages": "5–9",
+          "focus": [
+            "Articles",
+            "Pronouns",
+            "Nouns and possessives",
+            "There is / There are",
+            "Countable and uncountable nouns",
+            "Comparatives",
+            "Prepositions",
+            "Basic sentence structure"
+          ]
+        },
+        {
+          "id": "MC_UNITS_9_14",
+          "title": "Choose the correct answer — Units 9–14",
+          "pages": "10–14",
+          "focus": [
+            "Present forms",
+            "Questions and negatives",
+            "Quantifiers",
+            "Modal verbs",
+            "Prepositions",
+            "Word combinations"
+          ]
+        },
+        {
+          "id": "MC_UNITS_15_20",
+          "title": "Choose the correct answer — Units 15–20",
+          "pages": "15–19",
+          "focus": [
+            "Future forms",
+            "Conditionals",
+            "Passive constructions",
+            "Reported speech",
+            "Perfect and continuous forms"
+          ]
+        },
+        {
+          "id": "MC_UNITS_21_27",
+          "title": "Choose the correct answer — Units 21–27",
+          "pages": "20–22",
+          "focus": [
+            "Reported speech",
+            "Modal verbs",
+            "Infinitive and gerund",
+            "Conditionals",
+            "Tense consistency"
+          ]
+        },
+        {
+          "id": "TASK_01",
+          "title": "Control Test — Semester 1",
+          "pages": "23",
+          "focus": [
+            "Prepositions",
+            "Special questions",
+            "Translation into English"
+          ]
+        },
+        {
+          "id": "TASK_02",
+          "title": "Present Simple or Present Continuous",
+          "pages": "24–25",
+          "focus": [
+            "Tense selection",
+            "Use in context"
+          ]
+        },
+        {
+          "id": "TASK_03",
+          "title": "Boundary Test — Semester 1",
+          "pages": "26–27",
+          "focus": [
+            "Translation",
+            "Prepositions",
+            "Verb forms"
+          ]
+        },
+        {
+          "id": "TASK_04",
+          "title": "Present Perfect Test",
+          "pages": "28–29",
+          "focus": [
+            "Present Perfect",
+            "Present Perfect vs Past Simple",
+            "Translation"
+          ]
+        },
+        {
+          "id": "TASK_05",
+          "title": "Translate the Dialogues from Russian into English",
+          "pages": "30",
+          "focus": [
+            "Maritime practice",
+            "Shipboard training",
+            "Interview-style dialogue translation"
+          ]
+        },
+        {
+          "id": "TASK_06",
+          "title": "Boundary Test — Semester 2",
+          "pages": "31–32",
+          "focus": [
+            "Reading comprehension",
+            "Translation",
+            "Prepositions",
+            "Verb forms"
+          ]
+        },
+        {
+          "id": "TASK_07",
+          "title": "Control Test — Semester 3",
+          "pages": "33",
+          "focus": [
+            "Prepositions",
+            "Verb forms",
+            "Translation",
+            "Special questions"
+          ]
+        },
+        {
+          "id": "TASK_08",
+          "title": "Boundary Test — Semester 3",
+          "pages": "34–36",
+          "focus": [
+            "Tenses",
+            "Conditionals",
+            "Question forms",
+            "Maritime vocabulary"
+          ]
+        },
+        {
+          "id": "TASK_09",
+          "title": "Passive Voice Test",
+          "pages": "37–38",
+          "focus": [
+            "Passive Voice",
+            "Tense forms",
+            "Translation"
+          ]
+        },
+        {
+          "id": "TASK_10",
+          "title": "Boundary Test — Semester 4",
+          "pages": "39–40",
+          "focus": [
+            "Tense and voice selection",
+            "Translation",
+            "Question formation"
+          ]
+        },
+        {
+          "id": "TASK_11",
+          "title": "Grammar and Vocabulary Review",
+          "pages": "41",
+          "focus": [
+            "Quantifiers",
+            "Comparatives",
+            "Prepositions",
+            "Everyday and maritime vocabulary"
+          ]
+        },
+        {
+          "id": "TASK_12",
+          "title": "Tense Forms and Passive Voice",
+          "pages": "42",
+          "focus": [
+            "Present Indefinite",
+            "Past Indefinite",
+            "Future Indefinite",
+            "Present Continuous",
+            "Past Continuous",
+            "Present Perfect",
+            "Passive Voice"
+          ]
+        },
+        {
+          "id": "TASK_13",
+          "title": "Passive Voice and Tense Practice",
+          "pages": "43–44",
+          "focus": [
+            "Passive Voice",
+            "Tense selection",
+            "Translation",
+            "Question formation"
+          ]
+        },
+        {
+          "id": "TASK_14",
+          "title": "Prepositions and Translation",
+          "pages": "45–46",
+          "focus": [
+            "Prepositions",
+            "Special questions",
+            "Translation"
+          ]
+        },
+        {
+          "id": "TASK_15",
+          "title": "Prepositions, Tenses and Translation",
+          "pages": "47",
+          "focus": [
+            "Prepositions",
+            "Past and perfect forms",
+            "Translation",
+            "Special questions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BOBROVSKY_1984",
+      "title": "Business English for Seafarers",
+      "authors": [
+        "V. I. Bobrovsky"
+      ],
+      "publisher": "Vysshaya Shkola",
+      "year": 1984,
+      "edition": "3rd revised and expanded edition",
+      "totalPages": 184,
+      "language": "English with Russian explanations",
+      "purpose": "Professional maritime English: vocabulary, descriptive texts, business dialogues, commands and laboratory exercises. The book's stated objective is listening comprehension and professional business conversation.",
+      "lessons": [
+        {
+          "id": "LESSON_01",
+          "title": "Taking a Pilot Aboard",
+          "titleRu": "Прием лоцмана на судно",
+          "startPage": 6,
+          "endPage": 12,
+          "focus": [
+            "Pilotage",
+            "Pilot ladder",
+            "Bridge communication"
+          ]
+        },
+        {
+          "id": "LESSON_02",
+          "title": "Passing Through Narrow Channels and Canals",
+          "titleRu": "Прохождение узкостей и каналов",
+          "startPage": 13,
+          "endPage": 19,
+          "focus": [
+            "Narrow channels",
+            "COLREG-related communication",
+            "Navigation"
+          ]
+        },
+        {
+          "id": "LESSON_03",
+          "title": "Anchoring",
+          "titleRu": "Постановка судна на якорь",
+          "startPage": 20,
+          "endPage": 25,
+          "focus": [
+            "Anchoring",
+            "Anchor watch",
+            "Weather and traffic"
+          ]
+        },
+        {
+          "id": "LESSON_04",
+          "title": "Mooring",
+          "titleRu": "Швартовка судна",
+          "startPage": 26,
+          "endPage": 31,
+          "focus": [
+            "Mooring operations",
+            "Lines and orders"
+          ]
+        },
+        {
+          "id": "LESSON_05",
+          "title": "Towing",
+          "titleRu": "Буксировка",
+          "startPage": 32,
+          "endPage": 39,
+          "focus": [
+            "Towing arrangements",
+            "Tow lines",
+            "Emergency assistance"
+          ]
+        },
+        {
+          "id": "LESSON_06",
+          "title": "Medical Inspection of the Ship",
+          "titleRu": "Санитарный осмотр судна",
+          "startPage": 40,
+          "endPage": 44,
+          "focus": [
+            "Medical inspection",
+            "Ship's documents"
+          ]
+        },
+        {
+          "id": "LESSON_07",
+          "title": "Examining the Ship by the Customs",
+          "titleRu": "Таможенный досмотр судна",
+          "startPage": 45,
+          "endPage": 49,
+          "focus": [
+            "Customs inspection",
+            "Declarations",
+            "Stores"
+          ]
+        },
+        {
+          "id": "LESSON_08",
+          "title": "Clearing the Ship In",
+          "titleRu": "Оформление прихода судна",
+          "startPage": 50,
+          "endPage": 54,
+          "focus": [
+            "Port formalities",
+            "Arrival documentation"
+          ]
+        },
+        {
+          "id": "LESSON_09",
+          "title": "The Agent's Arrangements for Discharging and Loading",
+          "titleRu": "Организация погрузочно-разгрузочных работ агентом",
+          "startPage": 55,
+          "endPage": 61,
+          "focus": [
+            "Port agent",
+            "Cargo operations",
+            "Coordination"
+          ]
+        },
+        {
+          "id": "LESSON_10",
+          "title": "Cargo Work",
+          "titleRu": "Грузовые работы",
+          "startPage": 62,
+          "endPage": 68,
+          "focus": [
+            "Cargo handling",
+            "Cargo planning"
+          ]
+        },
+        {
+          "id": "LESSON_11",
+          "title": "Reception of Cargo (Loading)",
+          "titleRu": "Прием груза при погрузке",
+          "startPage": 69,
+          "endPage": 77,
+          "focus": [
+            "Loading",
+            "Mate's receipts",
+            "Bills of lading"
+          ]
+        },
+        {
+          "id": "LESSON_12",
+          "title": "Delivery of Cargo (Discharging)",
+          "titleRu": "Сдача груза при выгрузке",
+          "startPage": 78,
+          "endPage": 89,
+          "focus": [
+            "Discharging",
+            "Cargo delivery",
+            "Claims"
+          ]
+        },
+        {
+          "id": "LESSON_13",
+          "title": "Buying Provisions",
+          "titleRu": "Закупка провизии",
+          "startPage": 90,
+          "endPage": 98,
+          "focus": [
+            "Ship's provisions",
+            "Suppliers"
+          ]
+        },
+        {
+          "id": "LESSON_14",
+          "title": "Ordering Fuel Oil and Other Technical Supplies",
+          "titleRu": "Заказ бункерного топлива и техснабжения",
+          "startPage": 99,
+          "endPage": 108,
+          "focus": [
+            "Bunkering",
+            "Fuel specifications",
+            "Technical stores"
+          ]
+        },
+        {
+          "id": "LESSON_15",
+          "title": "Dry-Docking and Repairs",
+          "titleRu": "Докование судна и ремонт",
+          "startPage": 109,
+          "endPage": 118,
+          "focus": [
+            "Dry-docking",
+            "Repairs",
+            "Technical discussions"
+          ]
+        },
+        {
+          "id": "LESSON_16",
+          "title": "Cargo Claims",
+          "titleRu": "Иски и претензии по грузовым операциям",
+          "startPage": 119,
+          "endPage": 127,
+          "focus": [
+            "Cargo claims",
+            "Commercial correspondence"
+          ]
+        },
+        {
+          "id": "LESSON_17",
+          "title": "Claims on Collisions",
+          "titleRu": "Иски и претензии по столкновениям",
+          "startPage": 128,
+          "endPage": 137,
+          "focus": [
+            "Collision claims",
+            "Liability"
+          ]
+        },
+        {
+          "id": "LESSON_18",
+          "title": "Evidence on Collisions",
+          "titleRu": "Свидетельские показания по столкновениям",
+          "startPage": 138,
+          "endPage": 146,
+          "focus": [
+            "Witness statements",
+            "Accident reports"
+          ]
+        },
+        {
+          "id": "LESSON_19",
+          "title": "Transporting Cargoes in Containers by Sea",
+          "titleRu": "Контейнерные перевозки",
+          "startPage": 147,
+          "endPage": 153,
+          "focus": [
+            "Container shipping",
+            "Inspection",
+            "Cargo documents"
+          ]
+        },
+        {
+          "id": "LESSON_20",
+          "title": "Transportation of Cargoes by Ro-Ro Vessels",
+          "titleRu": "Перевозка грузов на судах типа Ro-Ro",
+          "startPage": 154,
+          "endPage": 158,
+          "focus": [
+            "Ro-Ro operations",
+            "Cargo securing"
+          ]
+        },
+        {
+          "id": "LESSON_21",
+          "title": "Transportation of Dangerous Cargoes by Sea",
+          "titleRu": "Перевозка морем опасных грузов",
+          "startPage": 159,
+          "endPage": 165,
+          "focus": [
+            "Dangerous goods",
+            "Safety requirements"
+          ]
+        },
+        {
+          "id": "LESSON_22",
+          "title": "Carrying out IMCO's Convention Requirements",
+          "titleRu": "Выполнение требований ИМКО",
+          "startPage": 166,
+          "endPage": 173,
+          "focus": [
+            "International conventions",
+            "Marine pollution",
+            "Inspections"
+          ]
+        },
+        {
+          "id": "LESSON_23",
+          "title": "Business Radiotelephone Talks by Ships' VHF",
+          "titleRu": "Деловые радиотелефонные разговоры по УКВ",
+          "startPage": 174,
+          "endPage": 184,
+          "focus": [
+            "VHF communication",
+            "Ship-to-shore calls",
+            "Standard business exchanges"
+          ]
+        }
+      ]
+    }
+  ],
+  "integrationNotes": [
+    "Original question wording and answer keys must be transcribed and verified against page images before being used as an interactive question bank.",
+    "Do not infer missing answer keys. Keep original source exercises separate from newly authored interview questions.",
+    "No automatic scoring, speech recognition or AI assessment is enabled by this study library."
+  ]
+}
