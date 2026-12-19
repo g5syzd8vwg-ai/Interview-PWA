@@ -349,7 +349,7 @@ async function initialize() {
     state.vaultAuthMode = status.authMode || "passphrase";
     $("#vault-heading").textContent = status.initialized ? "Unlock your interview Vault" : "Create a new interview Vault";
     $("#vault-description").textContent = status.initialized
-      ? `An encrypted Vault is already present in this browser. Stored interview records: ${status.recordCount}.`
+      ? `An encrypted Vault is already present in this browser. Stored interview records: ${status.recordCount}. Metadata check: ${status.metadataState || "not available"}.`
       : "Set a strong passphrase of at least 12 characters. It cannot be recovered if lost.";
     $("#vault-submit").textContent = status.initialized ? "Unlock Vault" : "Create Encrypted Vault";
     const pinMode = !status.initialized || state.vaultAuthMode === "pin";
