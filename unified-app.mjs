@@ -1346,11 +1346,15 @@ function bindUI() {
       event.target.value = "";
     }
   });
-  $("#pin-new-mode").addEventListener("change", () => {
-    const pinMode = $("#pin-new-mode").value === "pin";
+  // Credential-change controls are optional in builds where the settings panel is not rendered.
+  const pinModeSelect = $("#pin-new-mode");
+  const pinForm = $("#vault-pin-form");
+  if (pinModeSelect) pinModeSelect.addEventListener("change", () => {
+    const pinMode = pinModeSelect.value === "pin";
     const next = $("#pin-new-value");
     const confirm = $("#pin-confirm-value");
     for (const input of [next, confirm]) {
+      if (!input) continue;
       input.inputMode = pinMode ? "numeric" : "text";
       input.pattern = pinMode ? "[0-9]{4}" : ".{12,}";
       input.maxLength = 256;
@@ -1358,21 +1362,24 @@ function bindUI() {
       input.placeholder = pinMode ? "Exactly 4 digits" : "At least 12 characters";
     }
   });
-  $("#vault-pin-form").addEventListener("submit", async event => {
+  if (pinForm) pinForm.addEventListener("submit", async event => {
     event.preventDefault();
     const message = $("#vault-pin-message");
-    const current = $("#pin-current-credential").value;
-    const next = $("#pin-new-value").value;
-    const confirm = $("#pin-confirm-value").value;
-    const mode = $("#pin-new-mode").value;
+    const currentInput = $("#pin-current-credential");
+    const nextInput = $("#pin-new-value");
+    const confirmInput = $("#pin-confirm-value");
+    const current = currentInput.value;
+    const next = nextInput.value;
+    const confirm = confirmInput.value;
+    const mode = pinModeSelect.value;
     try {
       if (mode === "pin" && !/^[0-9]{4}$/.test(next)) throw new Error("New Vault PIN must contain exactly four digits.");
       if (mode === "passphrase" && next.length < 12) throw new Error("New Vault passphrase must contain at least 12 characters.");
       if (next !== confirm) throw new Error("New Vault credentials do not match.");
       await state.workspace.changeUnlockCredential(current, next, mode);
-      $("#pin-current-credential").value = "";
-      $("#pin-new-value").value = "";
-      $("#pin-confirm-value").value = "";
+      currentInput.value = "";
+      nextInput.value = "";
+      confirmInput.value = "";
       state.vaultAuthMode = mode;
       message.style.color = "";
       message.textContent = mode === "pin"
