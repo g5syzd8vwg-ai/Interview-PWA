@@ -261,7 +261,7 @@ try {
   const inlineScripts = await page.locator("script:not([src])").count();
   assert.equal(inlineScripts, 0, "Unified PWA must not rely on inline JavaScript under the CSP");
   await visible("#vault-form");
-  await page.locator("#vault-passphrase").fill("synthetic-browser-vault-passphrase");
+  await page.locator("#vault-passphrase").fill("1234");
   await page.locator("#vault-submit").click();
   try {
     await visible("#app-screen");
