@@ -6,7 +6,7 @@
  * and EOW/OOW/MST modules. Auditor Guidance is not loaded or stored here.
  */
 
-import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
 
 export const CE_MODULE_ID = "CE";
 export const CE_FORM_REVISION = "Rev.2 / Dec.2026";
