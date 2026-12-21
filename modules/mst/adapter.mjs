@@ -6,6 +6,8 @@
  * One module and one rank-selection profile; rank and purpose remain separate.
  */
 
+import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+
 export const MST_MODULE_ID = "MST";
 export const MST_FORM_REVISION = "Rev.2 / 11-2026";
 export const MST_BANK_REVISION = "Question Bank R2 / 2026-11-10 — IMSBC Supplement";
@@ -351,6 +353,7 @@ export function createMSTAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("MST archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: MST_FORM_SECTIONS.map(item => item.formNo), grades: MST_GRADES });
     return true;
   }
 
@@ -426,6 +429,7 @@ export function createMSTAdapter({
           ? clone(initialData.inspections)
           : MST_INSPECTION_AREAS.map(() => ({ choice: "", comments: "" })),
         sections,
+        auditorQuestions: [],
         acceptable: ["", "yes", "no"].includes(initialData.acceptable) ? initialData.acceptable : "",
         remarks: typeof initialData.remarks === "string" ? initialData.remarks : "",
         purpose: resolvedPurpose,
