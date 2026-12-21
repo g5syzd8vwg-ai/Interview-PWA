@@ -6,6 +6,8 @@
  * read, copied, or emitted by this adapter.
  */
 
+import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+
 export const EOW_MODULE_ID = "EOW";
 export const EOW_FORM_REVISION = "Rev.2 / 12-2026";
 export const EOW_BANK_VERSION = "1.1.1";
@@ -339,6 +341,7 @@ export function createEOWAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("EOW archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: sections.map(item => item.section_number), grades: EOW_GRADES });
     return true;
   }
 
@@ -393,6 +396,8 @@ export function createEOWAdapter({
           ? clone(initialData.experience)
           : Array.from({ length: 6 }, () => ""),
         questions: selected,
+        auditorQuestions: [],
+: selected,
         conclusion: isObject(initialData.conclusion)
           ? { acceptable: typeof initialData.conclusion.acceptable === "string" ? initialData.conclusion.acceptable : "" }
           : { acceptable: "" },
