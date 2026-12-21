@@ -137,7 +137,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
 
     const assetSnapshot = await workspace.repository.exportBackupSnapshot();
-    assert.equal(assetSnapshot.sealedPrivateAssets.length, 1);
+    assert.equal(assetSnapshot.sealedPrivateAssets.length, 2);
     assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes(syntheticSignature), false);
     assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes("aGVsbG8="), false);
     const archive = await workspace.createBackup("synthetic-backup-passphrase");
