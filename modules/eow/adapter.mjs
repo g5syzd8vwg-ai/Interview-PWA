@@ -397,7 +397,6 @@ export function createEOWAdapter({
           : Array.from({ length: 6 }, () => ""),
         questions: selected,
         auditorQuestions: [],
-: selected,
         conclusion: isObject(initialData.conclusion)
           ? { acceptable: typeof initialData.conclusion.acceptable === "string" ? initialData.conclusion.acceptable : "" }
           : { acceptable: "" },
