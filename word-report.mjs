@@ -144,7 +144,8 @@ function fillCE(xml, record) {
   setCell(c(5,0,0),"CANDIDATE ACCEPTABLE: "+(record.acceptable||"NOT SELECTED"));
   const conclusion=c(6,0,0);setCell(conclusion,record.overallAssessmentComments||"");
   const remarks=c(6,1,0);setCell(remarks,record.remarks||"");
-  (record.additionalBankQuestions||[]).forEach((q,i)=>addParagraph(remarks,"ADDITIONAL APPROVED BANK QUESTION "+(i+1)+" — "+(q.section_title||("Section "+q.section_number))+": "+q.question_text+" | Comments: "+(q.comment||"")+" | Evaluation: "+(q.evaluation||"Not assessed")));\n  (record.auditorQuestions||[]).forEach((q,i)=>addParagraph(remarks,"AUDITOR-ADDED QUESTION "+(i+1)+" — "+(q.sectionTitle||("Section "+q.sectionNumber))+": "+q.question+" | Candidate answer: "+(q.candidateAnswer||"")+" | Comments: "+(q.comment||"")+" | Evaluation: "+(q.evaluation||"Not assessed")));
+  (record.additionalBankQuestions||[]).forEach((q,i)=>addParagraph(remarks,"ADDITIONAL APPROVED BANK QUESTION "+(i+1)+" — "+(q.section_title||("Section "+q.section_number))+": "+q.question_text+" | Comments: "+(q.comment||"")+" | Evaluation: "+(q.evaluation||"Not assessed")));
+  (record.auditorQuestions||[]).forEach((q,i)=>addParagraph(remarks,"AUDITOR-ADDED QUESTION "+(i+1)+" — "+(q.sectionTitle||("Section "+q.sectionNumber))+": "+q.question+" | Candidate answer: "+(q.candidateAnswer||"")+" | Comments: "+(q.comment||"")+" | Evaluation: "+(q.evaluation||"Not assessed")));
   setCell(c(7,1,1),record.purpose==="Promotion"?"": "✓",{append:true});
   setCell(c(7,2,1),record.purpose==="Promotion"?"✓":"",{append:true});
   setCell(c(7,1,2),iv.name,{append:true});setCell(c(7,2,2),iv.position,{append:true});
