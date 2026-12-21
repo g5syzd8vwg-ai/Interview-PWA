@@ -43,6 +43,15 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
+    const personalQuestion = {
+      id: "personal-ce-001", sectionNumber: 1, sectionTitle: "Technical Knowledge",
+      question: "Explain the checks before starting the main engine.",
+      expectedAnswer: "Confirm permits, safeguards, lubricating oil, cooling water and readiness.",
+      difficulty: "Medium"
+    };
+    await workspace.saveQuestionToUserBank("CE", personalQuestion, "workspace-test-interview");
+    assert.equal((await workspace.getUserQuestionBank("CE")).entries[0].question, personalQuestion.question);
+
     const syntheticSignature = "data:image/png;base64,aGVsbG8=";
     await workspace.setMSTInterviewerSignature(syntheticSignature);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
