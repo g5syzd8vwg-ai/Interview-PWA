@@ -1061,7 +1061,7 @@ function auditorQuestionSection(record, adapter, readOnly) {
         ${selectField("Evaluation", `auditorQuestions[${index}].evaluation`, item.evaluation, GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnly)}
       </div>
       <div class="question-controls">
-        <button class="button button-secondary" type="button" data-promote-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Export bank-review proposal</button>
+        <button class="button button-secondary" type="button" data-save-auditor-question-bank="${index}" ${readOnly ? "disabled" : ""}>Save to my encrypted question bank</button>\n        <button class="button button-secondary" type="button" data-promote-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Export bank-review proposal</button>
         <button class="button button-danger" type="button" data-remove-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Remove from interview</button>
       </div>
       <p class="small-help">This question belongs only to this interview. Export creates a proposal for owner review; it does not modify the approved public bank.</p>
@@ -1669,6 +1669,20 @@ function bindUI() {
       state.activeRecord.auditorQuestions.splice(Number(removeAuditor.dataset.removeAuditorQuestion), 1);
       renderEditor(state.activeRecord, state.activeAdapter);
       queueSave();
+      return;
+    }
+    const saveAuditorToBank = event.target.closest("[data-save-auditor-question-bank]");
+    if (saveAuditorToBank && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+      const item = state.activeRecord.auditorQuestions?.[Number(saveAuditorToBank.dataset.saveAuditorQuestionBank)];
+      if (!item) return;
+      clearTimeout(state.saveTimer);
+      await saveCurrent();
+      try {
+        const result = await state.workspace.saveQuestionToUserBank(state.activeRecord.module, item, state.activeRecord.id);
+        showToast("Question saved to encrypted user bank. Total: " + result.count);
+      } catch (error) {
+        showToast("Could not save question to user bank: " + error.message, true);
+      }
       return;
     }
     const promoteAuditor = event.target.closest("[data-promote-auditor-question]");
