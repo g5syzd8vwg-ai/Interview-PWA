@@ -6,7 +6,7 @@
  * One module and one rank-selection profile; rank and purpose remain separate.
  */
 
-import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
 
 export const MST_MODULE_ID = "MST";
 export const MST_FORM_REVISION = "Rev.2 / 11-2026";
