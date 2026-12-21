@@ -415,6 +415,24 @@ export function createEOWAdapter({
       return record;
     },
 
+    async addBankQuestion(record, sectionNumber, questionId) {
+      await validateRecord(record);
+      const section = sectionByNumber.get(sectionNumber);
+      if (!section) throw new Error(`ADAPTER.MJS section ${sectionNumber} does not exist.`);
+      const question = eligibleQuestions(sectionNumber).find(item => item.id === questionId);
+      if (!question) throw new Error(`Question ${questionId} is not eligible in ADAPTER.MJS section ${sectionNumber}.`);
+      const next = clone(record);
+      if (!Array.isArray(next.additionalBankQuestions)) next.additionalBankQuestions = [];
+      const alreadySelected = [
+        ...next.questions.map(item => item.question_id),
+        ...next.additionalBankQuestions.map(item => item.question_id)
+      ];
+      if (alreadySelected.includes(question.id)) throw new Error("Question is already included in this interview.");
+      next.additionalBankQuestions.push(makeQuestionSnapshot(section, question));
+      await validateRecord(next);
+      return next;
+    },
+
     async replaceQuestion(record, sectionNumber, questionId = "") {
       await validateRecord(record);
       const sectionIndex = record.questions.findIndex(item => item.section_number === sectionNumber);
