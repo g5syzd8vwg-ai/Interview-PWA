@@ -350,6 +350,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     );
     assert.equal(restored.recordCount, 7);
     assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 7);
+    assert.equal((await restoredWorkspace.getUserQuestionBank("CE")).entries[0].question, "Explain the checks before starting the main engine.");
     assert.equal(restoredWorkspace.register.setQuery("synthetic candidate").total, 1);
     const restoredAuxiliary = await restoredWorkspace.listRetainedMSTAuxiliary();
     assert.deepEqual(restoredAuxiliary.map(asset => asset.sourceKey).sort(), ["bank", "settings"]);
