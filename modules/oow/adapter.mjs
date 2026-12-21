@@ -10,6 +10,8 @@
  * by modules/oow/guidance.mjs and must be stored only in the encrypted Vault.
  */
 
+import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+
 export const OOW_MODULE_ID = "OOW";
 export const OOW_FORM_REVISION = "Rev.1 / 09-2026";
 export const OOW_BANK_ID = "FORM-001-OOW-REV1-2026-09";
@@ -383,6 +385,7 @@ export function createOOWAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("OOW archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: sections.map(item => item.section_number), grades: OOW_GRADES });
     return true;
   }
 
@@ -439,7 +442,9 @@ export function createOOWAdapter({
           ...item,
           comments: ""
         })),
-        questions,
+        questions: selected,
+        auditorQuestions: [],
+,
         conclusion: isObject(initialData.conclusion)
           ? { acceptable: typeof initialData.conclusion.acceptable === "string" ? initialData.conclusion.acceptable : "" }
           : { acceptable: "" },
