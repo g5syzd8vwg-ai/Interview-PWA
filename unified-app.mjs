@@ -1032,6 +1032,7 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
     ${isMST ? "" : `<p class="small-help">Recommended answer time: ${snapshot.answer_time_seconds ? esc(snapshot.answer_time_seconds + " sec") : "As defined by the module source"}.</p>`}
   </details>`;
 }
+// Additional approved-bank snapshots remain separate from the mandatory baseline question per section.
 function additionalBankQuestionMarkup(record) {
   const items = record.additionalBankQuestions || [];
   return items.map((item, index) => {
