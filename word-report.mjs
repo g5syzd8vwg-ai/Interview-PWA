@@ -144,6 +144,7 @@ function fillCE(xml, record) {
   setCell(c(5,0,0),"CANDIDATE ACCEPTABLE: "+(record.acceptable||"NOT SELECTED"));
   const conclusion=c(6,0,0);setCell(conclusion,record.overallAssessmentComments||"");
   const remarks=c(6,1,0);setCell(remarks,record.remarks||"");
+  (record.auditorQuestions||[]).forEach((q,i)=>addParagraph(remarks,"AUDITOR-ADDED QUESTION "+(i+1)+" — "+(q.sectionTitle||("Section "+q.sectionNumber))+": "+q.question+" | Candidate answer: "+(q.candidateAnswer||"")+" | Comments: "+(q.comment||"")+" | Evaluation: "+(q.evaluation||"Not assessed")));
   setCell(c(7,1,1),record.purpose==="Promotion"?"": "✓",{append:true});
   setCell(c(7,2,1),record.purpose==="Promotion"?"✓":"",{append:true});
   setCell(c(7,1,2),iv.name,{append:true});setCell(c(7,2,2),iv.position,{append:true});
@@ -166,7 +167,7 @@ async function ceTemplateBlob(record) {
 function genericXml(r) {
   const esc=v=>String(v??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const p=v=>"<w:p><w:r><w:t xml:space='preserve'>"+esc(v)+"</w:t></w:r></w:p>";
-  const body=[p("SEAFARER INTERVIEW REPORT"),p("Candidate: "+(r.candidate?.name||"")),p("Vessel: "+(r.candidate?.vessel||"")),p("Date: "+(r.candidate?.date||"")),p("Conclusion: "+(r.acceptable||"")),p("Remarks: "+(r.remarks||""))].join("");
+  const body=[p("SEAFARER INTERVIEW REPORT"),p("Candidate: "+(r.candidate?.name||"")),p("Vessel: "+(r.candidate?.vessel||"")),p("Date: "+(r.candidate?.date||"")),p("Conclusion: "+(r.acceptable||"")),p("Remarks: "+(r.remarks||"")),...(r.auditorQuestions||[]).flatMap((q,i)=>[p("AUDITOR-ADDED QUESTION "+(i+1)+" — "+(q.sectionTitle||("Section "+q.sectionNumber))+": "+q.question),p("Candidate answer: "+(q.candidateAnswer||"")),p("Auditor comments: "+(q.comment||"")),p("Evaluation: "+(q.evaluation||"Not assessed"))])].join("");
   const doc="<?xml version='1.0' encoding='UTF-8'?><w:document xmlns:w='"+W+"'><w:body>"+body+"<w:sectPr/></w:body></w:document>";
   const enc=new TextEncoder(), data=enc.encode(doc), name=enc.encode("word/document.xml"), crc=crc32(data);
   const l=new Uint8Array(30+name.length+data.length),v=new DataView(l.buffer);u32(v,0,0x04034b50);u16(v,4,20);u16(v,6,0);u16(v,8,0);u32(v,14,crc);u32(v,18,data.length);u32(v,22,data.length);u16(v,26,name.length);l.set(name,30);l.set(data,30+name.length);
