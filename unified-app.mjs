@@ -1,5 +1,6 @@
 import { createUnifiedInterviewWorkspace } from "./platform/create-unified-interview-workspace.mjs";
 import { downloadWordReport } from "./word-report.mjs";
+import { createAuditorQuestion, createBankPromotionProposal } from "./platform/auditor-questions.mjs";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -1042,6 +1043,34 @@ function questionsMarkup(record, adapter) {
     `<div class="question-list">${cards}</div>`,
     "Question replacement follows the module's approved eligibility rules. Replacing a question clears that question's previous comment and grade.");
 }
+function auditorQuestionSection(record, adapter, readOnly) {
+  if (!Array.isArray(record.auditorQuestions)) record.auditorQuestions = [];
+  const sectionOptions = record.module === "MST"
+    ? adapter.formSections.map(item => ({ number: item.formNo, title: item.title }))
+    : record.questions.map(item => ({ number: item.section_number, title: item.section_title }));
+  const rows = record.auditorQuestions.map((item, index) => `
+    <details class="question-card" open>
+      <summary><div class="question-top"><div><div class="question-label">Auditor question · ${esc(item.id)}</div><div class="question-title">${esc(item.sectionTitle || "Section " + item.sectionNumber)}</div><div class="question-meta">Own question · ${esc(item.difficulty)}</div></div><span class="status-pill">Auditor-added</span></div></summary>
+      <div class="form-grid">
+        ${selectField("Section", `auditorQuestions[${index}].sectionNumber`, item.sectionNumber, sectionOptions.map(x => ({ value: x.number, label: x.number + " — " + x.title })), readOnly)}
+        ${selectField("Difficulty", `auditorQuestions[${index}].difficulty`, item.difficulty, ["Easy","Medium","Hard"], readOnly)}
+        ${textareaField("Question", `auditorQuestions[${index}].question`, item.question, readOnly, "span-all")}
+        ${textareaField("Expected answer / assessment guidance", `auditorQuestions[${index}].expectedAnswer`, item.expectedAnswer, readOnly, "span-all")}
+        ${textareaField("Candidate answer", `auditorQuestions[${index}].candidateAnswer`, item.candidateAnswer, readOnly, "span-all")}
+        ${textareaField("Auditor comments", `auditorQuestions[${index}].comment`, item.comment, readOnly, "span-all")}
+        ${selectField("Evaluation", `auditorQuestions[${index}].evaluation`, item.evaluation, GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnly)}
+      </div>
+      <div class="question-controls">
+        <button class="button button-secondary" type="button" data-promote-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Export bank-review proposal</button>
+        <button class="button button-danger" type="button" data-remove-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Remove from interview</button>
+      </div>
+      <p class="small-help">This question belongs only to this interview. Export creates a proposal for owner review; it does not modify the approved public bank.</p>
+    </details>`).join("");
+  return section("Auditor-added questions — " + record.auditorQuestions.length,
+    `<div class="question-list">${rows || '<p class="small-help">No additional questions have been added to this interview.</p>'}</div>
+     <button class="button button-secondary" type="button" data-add-auditor-question ${readOnly ? "disabled" : ""}>+ Add auditor question</button>`,
+    "Additional questions are saved with this interview and remain separate from the approved standard question bank.");
+}
 function renderEditor(record, adapter) {
   state.activeRecord = clone(record);
   state.activeAdapter = adapter;
@@ -1067,6 +1096,7 @@ function renderEditor(record, adapter) {
   if (record.module === "OOW") html += oowModuleFields(record, readOnly);
   if (record.module === "MST") html += mstModuleFields(record, readOnly);
   html += questionsMarkup(record, adapter);
+  html += auditorQuestionSection(record, adapter, readOnly);
   $("#editor-content").innerHTML = html;
   $("#save-status").textContent = readOnly ? "Read-only" : "Changes are autosaved";
   $("#generate-report").disabled = false;
@@ -1605,6 +1635,49 @@ function bindUI() {
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
   });
   $("#editor-content").addEventListener("click", event => {
+    const addAuditor = event.target.closest("[data-add-auditor-question]");
+    if (addAuditor && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+      const record = state.activeRecord;
+      const sections = record.module === "MST"
+        ? state.activeAdapter.formSections
+        : record.questions.map(item => ({ formNo: item.section_number, title: item.section_title }));
+      const first = sections[0];
+      record.auditorQuestions ||= [];
+      record.auditorQuestions.push(createAuditorQuestion({
+        idFactory: () => crypto.randomUUID(),
+        sectionNumber: first.formNo ?? first.section_number,
+        sectionTitle: first.title ?? first.section_title,
+        question: "New auditor question",
+        now: new Date().toISOString()
+      }));
+      state.dirty = true;
+      renderEditor(record, state.activeAdapter);
+      queueSave();
+      return;
+    }
+    const removeAuditor = event.target.closest("[data-remove-auditor-question]");
+    if (removeAuditor && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+      state.activeRecord.auditorQuestions.splice(Number(removeAuditor.dataset.removeAuditorQuestion), 1);
+      renderEditor(state.activeRecord, state.activeAdapter);
+      queueSave();
+      return;
+    }
+    const promoteAuditor = event.target.closest("[data-promote-auditor-question]");
+    if (promoteAuditor && state.activeRecord) {
+      const item = state.activeRecord.auditorQuestions?.[Number(promoteAuditor.dataset.promoteAuditorQuestion)];
+      if (!item) return;
+      const bankId = state.activeAdapter.bankId || state.activeAdapter.bankVersion || state.activeAdapter.bankRevision;
+      const proposal = createBankPromotionProposal(item, { moduleId: state.activeRecord.module, bankId: String(bankId || state.activeRecord.module) });
+      const blob = new Blob([JSON.stringify(proposal, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = state.activeRecord.module + "-auditor-question-review-" + item.id + ".json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      showToast("Bank-review proposal exported. Approved bank remains unchanged.");
+      return;
+    }
     const random = event.target.closest("[data-question-random]");
     if (random) replaceQuestion(random.dataset.questionRandom, "").catch(error => showToast(error.message, true));
   });
