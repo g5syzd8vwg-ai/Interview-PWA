@@ -444,7 +444,6 @@ export function createOOWAdapter({
         })),
         questions: selected,
         auditorQuestions: [],
-,
         conclusion: isObject(initialData.conclusion)
           ? { acceptable: typeof initialData.conclusion.acceptable === "string" ? initialData.conclusion.acceptable : "" }
           : { acceptable: "" },
