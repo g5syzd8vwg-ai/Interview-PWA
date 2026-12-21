@@ -445,6 +445,20 @@ export function createMSTAdapter({
       return record;
     },
 
+    async addBankQuestion(record, formNo, questionId) {
+      await validateRecord(record);
+      const formSection = FORM_SECTION_BY_NO.get(formNo);
+      if (!formSection) throw new Error(`MST Form 001 item ${formNo} does not exist.`);
+      const question = questionsForForm(formNo).find(item => item.id === questionId);
+      if (!question) throw new Error(`Question ${questionId} is not approved in MST Form 001 item ${formNo}.`);
+      const next = clone(record);
+      if (!Array.isArray(next.additionalBankQuestions)) next.additionalBankQuestions = [];
+      if (next.additionalBankQuestions.some(item => item.questionId === question.id)) throw new Error("Question is already included in this interview.");
+      next.additionalBankQuestions.push({ ...makeQuestionSnapshot(question), formNo, sectionTitle: formSection.title, comment: "", grade: "" });
+      await validateRecord(next);
+      return next;
+    },
+
     async replaceQuestion(record, formNo, questionId = "") {
       await validateRecord(record);
       const key = String(formNo);
