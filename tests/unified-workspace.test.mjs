@@ -43,6 +43,15 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
   try {
     await workspace.createVault("synthetic-unified-vault-passphrase");
     assert.equal(workspace.isUnlocked, true);
+    const personalQuestion = {
+      id: "personal-ce-001", sectionNumber: 1, sectionTitle: "Technical Knowledge",
+      question: "Explain the checks before starting the main engine.",
+      expectedAnswer: "Confirm permits, safeguards, lubricating oil, cooling water and readiness.",
+      difficulty: "Medium"
+    };
+    await workspace.saveQuestionToUserBank("CE", personalQuestion, "workspace-test-interview");
+    assert.equal((await workspace.getUserQuestionBank("CE")).entries[0].question, personalQuestion.question);
+
     const syntheticSignature = "data:image/png;base64,aGVsbG8=";
     await workspace.setMSTInterviewerSignature(syntheticSignature);
     assert.equal((await workspace.getMSTInterviewerSignature()).dataUrl, syntheticSignature);
@@ -128,7 +137,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     assert.equal(workspace.register.setQuery("synthetic candidate").total, 1);
 
     const assetSnapshot = await workspace.repository.exportBackupSnapshot();
-    assert.equal(assetSnapshot.sealedPrivateAssets.length, 1);
+    assert.equal(assetSnapshot.sealedPrivateAssets.length, 2);
     assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes(syntheticSignature), false);
     assert.equal(JSON.stringify(assetSnapshot.sealedPrivateAssets).includes("aGVsbG8="), false);
     const archive = await workspace.createBackup("synthetic-backup-passphrase");
@@ -341,6 +350,7 @@ test("unified workspace connects all four adapters to encrypted Vault, lifecycle
     );
     assert.equal(restored.recordCount, 7);
     assert.equal((await restoredWorkspace.register.snapshot()).indexedCount, 7);
+    assert.equal((await restoredWorkspace.getUserQuestionBank("CE")).entries[0].question, "Explain the checks before starting the main engine.");
     assert.equal(restoredWorkspace.register.setQuery("synthetic candidate").total, 1);
     const restoredAuxiliary = await restoredWorkspace.listRetainedMSTAuxiliary();
     assert.deepEqual(restoredAuxiliary.map(asset => asset.sourceKey).sort(), ["bank", "settings"]);

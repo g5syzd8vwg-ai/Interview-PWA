@@ -10,6 +10,7 @@ import { createSeafarerModuleRegistry } from "./create-seafarer-module-registry.
 import { createUnifiedVaultRepository } from "./unified-vault.mjs";
 import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
 import { createInterviewRegisterController } from "./interview-register-controller.mjs";
+import { addUserQuestionBankEntry, validateUserQuestionBank } from "./user-question-bank.mjs";
 import { prepareLegacyMigrationBatch } from "./legacy-migration-apply.mjs";
 import { previewERMigration, previewMSTMigration } from "./legacy-migration-preview.mjs";
 import {
@@ -83,6 +84,38 @@ export function createUnifiedInterviewWorkspace({
     async createBackup(passphrase) {
       assertOpen();
       return createUnifiedVaultBackup(repository, passphrase);
+    },
+
+    async getUserQuestionBank(moduleId) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before loading the user question bank.");
+      const asset = await repository.getPrivateAsset("user-question-bank:" + moduleId);
+      if (!asset) return Object.freeze({ moduleId, entries: [] });
+      if (asset.module !== moduleId || asset.schemaVersion !== 1) {
+        throw new Error("User question-bank Vault metadata does not match module " + moduleId + ".");
+      }
+      return validateUserQuestionBank(moduleId, asset.payload);
+    },
+
+    async saveQuestionToUserBank(moduleId, question, sourceInterviewId = "") {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before saving a question to the user bank.");
+      const existing = await repository.getPrivateAsset("user-question-bank:" + moduleId);
+      if (existing && (existing.module !== moduleId || existing.schemaVersion !== 1)) {
+        throw new Error("User question-bank Vault metadata does not match module " + moduleId + ".");
+      }
+      const payload = addUserQuestionBankEntry(moduleId, existing?.payload || null, {
+        ...question,
+        sourceInterviewId,
+        createdAt: clock().toISOString()
+      });
+      const stored = await repository.putPrivateAsset({
+        id: "user-question-bank:" + moduleId,
+        module: moduleId,
+        schemaVersion: 1,
+        payload
+      });
+      return Object.freeze({ moduleId, count: payload.entries.length, updatedAt: stored.updatedAt });
     },
 
     async importPrivateGuidance(moduleId, sourcePayload) {

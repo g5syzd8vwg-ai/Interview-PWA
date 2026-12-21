@@ -50,6 +50,8 @@ function makeDocument(record) {
       '</div></td><td>' + br(item.comment || "") +
       (item.evaluation ? '<div class="evaluation">Evaluation: ' + esc(item.evaluation) + '</div>' : '') +
       '</td></tr>').join("") +
+    (record.additionalBankQuestions||[]).map((q,index)=>'<tr><td class="num">B'+(index+1)+'</td><td><div class="topic">'+esc(q.section_title||('Section '+q.section_number))+'</div><div class="question">'+esc(q.question_text||'')+'</div></td><td>'+br(q.comment||'')+(q.evaluation?'<div class="evaluation">Evaluation: '+esc(q.evaluation)+'</div>':'')+'</td></tr>').join("") +
+    (record.auditorQuestions||[]).map((q,index)=>'<tr><td class="num">A'+(index+1)+'</td><td><div class="topic">Auditor-added · '+esc(q.sectionTitle||('Section '+q.sectionNumber))+'</div><div class="question">'+esc(q.question)+'</div></td><td>'+br(q.candidateAnswer||'')+(q.comment?'<div>'+br(q.comment)+'</div>':'')+(q.evaluation?'<div class="evaluation">Evaluation: '+esc(q.evaluation)+'</div>':'')+'</td></tr>').join("") +
     '</tbody></table><div class="red-note">* Any comments and remarks or/and Excellent, very good, good, satisfactory, below satisfactory.</div>' +
     '<h2>A. CONCLUSION</h2><table class="conclusion"><tr><th>CANDIDATE ACCEPTABLE: ' +
     esc(record.conclusion?.acceptable || "NOT SELECTED") + '</th></tr></table>' +

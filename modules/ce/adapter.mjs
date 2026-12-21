@@ -6,6 +6,8 @@
  * and EOW/OOW/MST modules. Auditor Guidance is not loaded or stored here.
  */
 
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
+
 export const CE_MODULE_ID = "CE";
 export const CE_FORM_REVISION = "Rev.2 / Dec.2026";
 export const CE_BANK_ID = "FORM-001-CE-REV2-2026-12";
@@ -259,7 +261,21 @@ export function createCEAdapter({
     return eligible[Math.floor(sample * eligible.length)];
   }
 
-  async function validateRecord(record) {
+  function validateAdditionalBankQuestions(items, validate, moduleId) {
+  if (items === undefined) return true;
+  if (!Array.isArray(items)) throw new TypeError(moduleId + " additionalBankQuestions must be an array.");
+  const ids = new Set();
+  for (const item of items) {
+    if (!isObject(item) || !validate(item)) throw new Error(moduleId + " additional bank question does not match an eligible approved bank entry.");
+    const id = item.question_id || item.questionId;
+    if (ids.has(id)) throw new Error(moduleId + " additional bank questions contain a duplicate question ID.");
+    ids.add(id);
+    requireString(item.comment, "additional bank question comment");
+  }
+  return true;
+}
+
+async function validateRecord(record) {
     if (!isObject(record)) throw new TypeError("CE interview record must be an object.");
     if (record.module !== CE_MODULE_ID) throw new Error("CE interview record has an invalid module ID.");
     const profile = PROFILE_BY_ID.get(record.profileId);
@@ -356,6 +372,16 @@ export function createCEAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("CE archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAdditionalBankQuestions(record.additionalBankQuestions, item => {
+      const section = sectionByNumber.get(item.section_number);
+      const source = section && eligibleQuestions(item.section_number).find(q => q.id === item.question_id);
+      if (!source || !record.questions.some(q => q.section_number === item.section_number) ||
+          record.questions.some(q => q.question_id === item.question_id)) return false;
+      const expected = makeQuestionSnapshot(section, source);
+      return ["section_id","section_title","question_id","question_text","question_type"].every(key => item[key] === expected[key]) &&
+        CE_GRADES.includes(item.evaluation || "") && CE_GRADES.includes(item.grade || "");
+    }, "CE");
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: sections.map(item => item.section_number), grades: CE_GRADES });
     return true;
   }
 
@@ -413,6 +439,7 @@ export function createCEAdapter({
           ? clone(initialData.inspectionExperience)
           : INSPECTION_AREAS.map(() => ({ yes: false, no: false, comments: "" })),
         questions: selected,
+        auditorQuestions: [],
         overallAssessmentComments: typeof initialData.overallAssessmentComments === "string"
           ? initialData.overallAssessmentComments : "",
         acceptable: ["", "YES", "NO"].includes(initialData.acceptable) ? initialData.acceptable : "",
@@ -429,6 +456,24 @@ export function createCEAdapter({
       record.candidate.rank = profile.rank;
       await validateRecord(record);
       return record;
+    },
+
+    async addBankQuestion(record, sectionNumber, questionId) {
+      await validateRecord(record);
+      const section = sectionByNumber.get(sectionNumber);
+      if (!section) throw new Error(`ADAPTER.MJS section ${sectionNumber} does not exist.`);
+      const question = eligibleQuestions(sectionNumber).find(item => item.id === questionId);
+      if (!question) throw new Error(`Question ${questionId} is not eligible in ADAPTER.MJS section ${sectionNumber}.`);
+      const next = clone(record);
+      if (!Array.isArray(next.additionalBankQuestions)) next.additionalBankQuestions = [];
+      const alreadySelected = [
+        ...next.questions.map(item => item.question_id),
+        ...next.additionalBankQuestions.map(item => item.question_id)
+      ];
+      if (alreadySelected.includes(question.id)) throw new Error("Question is already included in this interview.");
+      next.additionalBankQuestions.push(makeQuestionSnapshot(section, question));
+      await validateRecord(next);
+      return next;
     },
 
     async replaceQuestion(record, sectionNumber, questionId = "") {

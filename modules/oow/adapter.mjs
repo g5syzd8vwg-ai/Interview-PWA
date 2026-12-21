@@ -10,6 +10,8 @@
  * by modules/oow/guidance.mjs and must be stored only in the encrypted Vault.
  */
 
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
+
 export const OOW_MODULE_ID = "OOW";
 export const OOW_FORM_REVISION = "Rev.1 / 09-2026";
 export const OOW_BANK_ID = "FORM-001-OOW-REV1-2026-09";
@@ -279,7 +281,21 @@ export function createOOWAdapter({
     return eligible[Math.floor(sample * eligible.length)];
   }
 
-  async function validateRecord(record) {
+  function validateAdditionalBankQuestions(items, validate, moduleId) {
+  if (items === undefined) return true;
+  if (!Array.isArray(items)) throw new TypeError(moduleId + " additionalBankQuestions must be an array.");
+  const ids = new Set();
+  for (const item of items) {
+    if (!isObject(item) || !validate(item)) throw new Error(moduleId + " additional bank question does not match an eligible approved bank entry.");
+    const id = item.question_id || item.questionId;
+    if (ids.has(id)) throw new Error(moduleId + " additional bank questions contain a duplicate question ID.");
+    ids.add(id);
+    requireString(item.comment, "additional bank question comment");
+  }
+  return true;
+}
+
+async function validateRecord(record) {
     if (!isObject(record)) throw new TypeError("OOW interview record must be an object.");
     if (record.module !== OOW_MODULE_ID) throw new Error("OOW interview record has an invalid module ID.");
     const profile = PROFILE_BY_ID.get(record.profileId);
@@ -383,6 +399,15 @@ export function createOOWAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("OOW archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAdditionalBankQuestions(record.additionalBankQuestions, item => {
+      const section = sectionByNumber.get(item.section_number);
+      const source = section && eligibleQuestions(item.section_number).find(q => q.id === item.question_id);
+      if (!source || record.questions.some(q => q.question_id === item.question_id)) return false;
+      const expected = makeQuestionSnapshot(section, source);
+      return ["section_id","section_title","question_id","topic","question_type","question_text","answer_time_seconds"].every(key => item[key] === expected[key]) &&
+        OOW_GRADES.includes(item.evaluation || "") && OOW_GRADES.includes(item.grade || "");
+    }, "OOW");
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: sections.map(item => item.section_number), grades: OOW_GRADES });
     return true;
   }
 
@@ -440,6 +465,7 @@ export function createOOWAdapter({
           comments: ""
         })),
         questions,
+        auditorQuestions: [],
         conclusion: isObject(initialData.conclusion)
           ? { acceptable: typeof initialData.conclusion.acceptable === "string" ? initialData.conclusion.acceptable : "" }
           : { acceptable: "" },
@@ -457,6 +483,24 @@ export function createOOWAdapter({
       };
       await validateRecord(record);
       return record;
+    },
+
+    async addBankQuestion(record, sectionNumber, questionId) {
+      await validateRecord(record);
+      const section = sectionByNumber.get(sectionNumber);
+      if (!section) throw new Error(`ADAPTER.MJS section ${sectionNumber} does not exist.`);
+      const question = eligibleQuestions(sectionNumber).find(item => item.id === questionId);
+      if (!question) throw new Error(`Question ${questionId} is not eligible in ADAPTER.MJS section ${sectionNumber}.`);
+      const next = clone(record);
+      if (!Array.isArray(next.additionalBankQuestions)) next.additionalBankQuestions = [];
+      const alreadySelected = [
+        ...next.questions.map(item => item.question_id),
+        ...next.additionalBankQuestions.map(item => item.question_id)
+      ];
+      if (alreadySelected.includes(question.id)) throw new Error("Question is already included in this interview.");
+      next.additionalBankQuestions.push(makeQuestionSnapshot(section, question));
+      await validateRecord(next);
+      return next;
     },
 
     async replaceQuestion(record, sectionNumber, questionId = "") {
