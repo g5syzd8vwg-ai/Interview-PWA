@@ -1,4 +1,4 @@
-name: JavaScript syntax validation
+name: JavaScript syntax validation # auditor-question feature acceptance
 on:
   push:
     branches: [main, 'feature/production-vault-backup-restore', 'unified-seafarer-integration-audit', 'feature/dashboard-sidebar-nav', 'feature/sidebar-screen-navigation', 'fix/private-guidance-rendering', 'feature/multi-question-sections-custom-auditor-questions']
