@@ -253,7 +253,21 @@ export function createMSTAdapter({
     return eligible[Math.floor(sample * eligible.length)];
   }
 
-  async function validateRecord(record) {
+  function validateAdditionalBankQuestions(items, validate, moduleId) {
+  if (items === undefined) return true;
+  if (!Array.isArray(items)) throw new TypeError(moduleId + " additionalBankQuestions must be an array.");
+  const ids = new Set();
+  for (const item of items) {
+    if (!isObject(item) || !validate(item)) throw new Error(moduleId + " additional bank question does not match an eligible approved bank entry.");
+    const id = item.question_id || item.questionId;
+    if (ids.has(id)) throw new Error(moduleId + " additional bank questions contain a duplicate question ID.");
+    ids.add(id);
+    requireString(item.comment, "additional bank question comment");
+  }
+  return true;
+}
+
+async function validateRecord(record) {
     if (!isObject(record)) throw new TypeError("MST interview record must be an object.");
     if (record.module !== MST_MODULE_ID) throw new Error("MST record has an invalid module ID.");
     if (record.profileId !== PROFILE.id) throw new Error("MST record has an invalid rank-selection profile.");
@@ -353,6 +367,13 @@ export function createMSTAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("MST archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAdditionalBankQuestions(record.additionalBankQuestions, item => {
+      const formSection = FORM_SECTION_BY_NO.get(item.formNo);
+      const source = formSection && questionsForForm(item.formNo).find(q => q.id === item.questionId);
+      if (!source || Object.values(record.sections).some(q => q.questionId === item.questionId)) return false;
+      return item.questionText === source.text && item.questionRevision === source.revision &&
+        item.sectionTitle === formSection.title && MST_GRADES.includes(item.grade || "");
+    }, "MST");
     validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: MST_FORM_SECTIONS.map(item => item.formNo), grades: MST_GRADES });
     return true;
   }
