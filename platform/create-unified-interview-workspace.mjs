@@ -85,6 +85,38 @@ export function createUnifiedInterviewWorkspace({
       return createUnifiedVaultBackup(repository, passphrase);
     },
 
+    async getUserQuestionBank(moduleId) {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before loading the user question bank.");
+      const asset = await repository.getPrivateAsset("user-question-bank:" + moduleId);
+      if (!asset) return Object.freeze({ moduleId, entries: [] });
+      if (asset.module !== moduleId || asset.schemaVersion !== 1) {
+        throw new Error("User question-bank Vault metadata does not match module " + moduleId + ".");
+      }
+      return validateUserQuestionBank(moduleId, asset.payload);
+    },
+
+    async saveQuestionToUserBank(moduleId, question, sourceInterviewId = "") {
+      assertOpen();
+      if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before saving a question to the user bank.");
+      const existing = await repository.getPrivateAsset("user-question-bank:" + moduleId);
+      if (existing && (existing.module !== moduleId || existing.schemaVersion !== 1)) {
+        throw new Error("User question-bank Vault metadata does not match module " + moduleId + ".");
+      }
+      const payload = addUserQuestionBankEntry(moduleId, existing?.payload || null, {
+        ...question,
+        sourceInterviewId,
+        createdAt: clock().toISOString()
+      });
+      const stored = await repository.putPrivateAsset({
+        id: "user-question-bank:" + moduleId,
+        module: moduleId,
+        schemaVersion: 1,
+        payload
+      });
+      return Object.freeze({ moduleId, count: payload.entries.length, updatedAt: stored.updatedAt });
+    },
+
     async importPrivateGuidance(moduleId, sourcePayload) {
       assertOpen();
       if (!repository.isUnlocked) throw new Error("Unlock the Unified Vault before importing private Guidance.");
