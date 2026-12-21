@@ -6,6 +6,8 @@
  * and EOW/OOW/MST modules. Auditor Guidance is not loaded or stored here.
  */
 
+import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+
 export const CE_MODULE_ID = "CE";
 export const CE_FORM_REVISION = "Rev.2 / Dec.2026";
 export const CE_BANK_ID = "FORM-001-CE-REV2-2026-12";
@@ -356,6 +358,7 @@ export function createCEAdapter({
     if (record.archivedAt != null && !isTimestamp(record.archivedAt)) {
       throw new Error("CE archivedAt must be null or an ISO-8601 UTC timestamp.");
     }
+    validateAuditorQuestions(record.auditorQuestions, { sectionNumbers: sections.map(item => item.section_number), grades: CE_GRADES });
     return true;
   }
 
@@ -413,6 +416,8 @@ export function createCEAdapter({
           ? clone(initialData.inspectionExperience)
           : INSPECTION_AREAS.map(() => ({ yes: false, no: false, comments: "" })),
         questions: selected,
+        auditorQuestions: [],
+: selected,
         overallAssessmentComments: typeof initialData.overallAssessmentComments === "string"
           ? initialData.overallAssessmentComments : "",
         acceptable: ["", "YES", "NO"].includes(initialData.acceptable) ? initialData.acceptable : "",
