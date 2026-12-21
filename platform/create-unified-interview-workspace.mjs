@@ -10,6 +10,7 @@ import { createSeafarerModuleRegistry } from "./create-seafarer-module-registry.
 import { createUnifiedVaultRepository } from "./unified-vault.mjs";
 import { createInterviewLifecycle } from "./interview-lifecycle.mjs";
 import { createInterviewRegisterController } from "./interview-register-controller.mjs";
+import { addUserQuestionBankEntry, validateUserQuestionBank } from "./user-question-bank.mjs";
 import { prepareLegacyMigrationBatch } from "./legacy-migration-apply.mjs";
 import { previewERMigration, previewMSTMigration } from "./legacy-migration-preview.mjs";
 import {
