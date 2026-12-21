@@ -1683,7 +1683,7 @@ function bindUI() {
     }
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
   });
-  $("#editor-content").addEventListener("click", event => {
+  $("#editor-content").addEventListener("click", async event => {
     const addAuditor = event.target.closest("[data-add-auditor-question]");
     if (addAuditor && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
       const record = state.activeRecord;
