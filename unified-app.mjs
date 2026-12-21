@@ -1166,9 +1166,9 @@ function applyEditorField(target) {
   const path = target.dataset.path;
   if (!path || path === "purpose_display" || path === "formRevision") return;
   const rawValue = target.type === "checkbox" ? target.checked : target.value;
-  const value = /^auditorQuestions\\[\\d+\\]\\.sectionNumber$/.test(path) ? Number(rawValue) : rawValue;
+  const value = /^auditorQuestions\[\d+\]\.sectionNumber$/.test(path) ? Number(rawValue) : rawValue;
   setPath(state.activeRecord, path, value);
-  const sectionMatch = path.match(/^auditorQuestions\\[(\\d+)\\]\\.sectionNumber$/);
+  const sectionMatch = path.match(/^auditorQuestions\[(\d+)\]\.sectionNumber$/);
   if (sectionMatch) {
     const index = Number(sectionMatch[1]);
     const options = state.activeRecord.module === "MST"
