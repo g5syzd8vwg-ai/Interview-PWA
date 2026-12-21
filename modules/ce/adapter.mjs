@@ -417,7 +417,6 @@ export function createCEAdapter({
           : INSPECTION_AREAS.map(() => ({ yes: false, no: false, comments: "" })),
         questions: selected,
         auditorQuestions: [],
-: selected,
         overallAssessmentComments: typeof initialData.overallAssessmentComments === "string"
           ? initialData.overallAssessmentComments : "",
         acceptable: ["", "YES", "NO"].includes(initialData.acceptable) ? initialData.acceptable : "",
