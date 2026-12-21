@@ -6,7 +6,7 @@
  * read, copied, or emitted by this adapter.
  */
 
-import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
 
 export const EOW_MODULE_ID = "EOW";
 export const EOW_FORM_REVISION = "Rev.2 / 12-2026";
