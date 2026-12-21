@@ -1165,8 +1165,17 @@ function applyEditorField(target) {
   if (!state.activeRecord || readOnlyRecord(state.activeRecord)) return;
   const path = target.dataset.path;
   if (!path || path === "purpose_display" || path === "formRevision") return;
-  const value = target.type === "checkbox" ? target.checked : target.value;
+  const rawValue = target.type === "checkbox" ? target.checked : target.value;
+  const value = /^auditorQuestions\\[\\d+\\]\\.sectionNumber$/.test(path) ? Number(rawValue) : rawValue;
   setPath(state.activeRecord, path, value);
+  const sectionMatch = path.match(/^auditorQuestions\\[(\\d+)\\]\\.sectionNumber$/);
+  if (sectionMatch) {
+    const index = Number(sectionMatch[1]);
+    const options = state.activeRecord.module === "MST"
+      ? state.activeAdapter.formSections.map(item => ({ number: item.formNo, title: item.title }))
+      : state.activeRecord.questions.map(item => ({ number: item.section_number, title: item.section_title }));
+    state.activeRecord.auditorQuestions[index].sectionTitle = options.find(item => item.number === value)?.title || "";
+  }
   if (/^questions\[\d+\]\.evaluation$/.test(path)) {
     const index = Number(path.match(/^questions\[(\d+)\]/)[1]);
     state.activeRecord.questions[index].grade = value;
