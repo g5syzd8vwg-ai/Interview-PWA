@@ -10,7 +10,7 @@
  * by modules/oow/guidance.mjs and must be stored only in the encrypted Vault.
  */
 
-import { validateAuditorQuestions } from "../platform/auditor-questions.mjs";
+import { validateAuditorQuestions } from "../../platform/auditor-questions.mjs";
 
 export const OOW_MODULE_ID = "OOW";
 export const OOW_FORM_REVISION = "Rev.1 / 09-2026";
