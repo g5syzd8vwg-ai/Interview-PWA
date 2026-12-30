@@ -1046,6 +1046,7 @@ function additionalBankQuestionMarkup(record, sectionNumber) {
       return `<details class="question-card" open>
         <summary><div class="question-top"><div><div class="question-label">Additional approved question · ${esc(id)}</div><div class="question-title">${esc(title)}</div></div><span class="status-pill">Selected</span></div></summary>
         <p class="question-text">${esc(text)}</p>
+        ${privateGuidanceMarkup(record, id)}
         <div class="question-assessment">
           ${textareaField("Auditor comments on reply", commentPath, item.comment || "", readOnlyRecord(record))}
           ${selectField(isMST ? "Grade" : "Evaluation", gradePath, isMST ? item.grade : (item.evaluation || item.grade),
