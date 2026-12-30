@@ -1683,6 +1683,20 @@ function bindUI() {
         .catch(error => showToast(error.message, true));
       return;
     }
+    const addBankQuestion = event.target.closest("[data-add-bank-question]");
+    if (addBankQuestion && addBankQuestion.value && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+      const sectionNumber = Number(addBankQuestion.dataset.addBankQuestion);
+      try {
+        const next = await state.activeAdapter.addBankQuestion(state.activeRecord, sectionNumber, addBankQuestion.value);
+        state.activeRecord = next;
+        state.dirty = true;
+        renderEditor(next, state.activeAdapter);
+        queueSave();
+      } catch (error) {
+        showToast(error.message, true);
+      }
+      return;
+    }
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
   });
   $("#editor-content").addEventListener("click", async event => {
@@ -1704,16 +1718,6 @@ function bindUI() {
       }));
       state.dirty = true;
       renderEditor(record, state.activeAdapter);
-      queueSave();
-      return;
-    }
-    const addBankQuestion = event.target.closest("[data-add-bank-question]");
-    if (addBankQuestion && addBankQuestion.value && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
-      const sectionNumber = Number(addBankQuestion.dataset.addBankQuestion);
-      const next = await state.activeAdapter.addBankQuestion(state.activeRecord, sectionNumber, addBankQuestion.value);
-      state.activeRecord = next;
-      state.dirty = true;
-      renderEditor(next, state.activeAdapter);
       queueSave();
       return;
     }
