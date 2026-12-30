@@ -1032,85 +1032,87 @@ function renderQuestionCard(record, adapter, snapshot, index, formNo = null) {
     ${isMST ? "" : `<p class="small-help">Recommended answer time: ${snapshot.answer_time_seconds ? esc(snapshot.answer_time_seconds + " sec") : "As defined by the module source"}.</p>`}
   </details>`;
 }
-// Additional approved-bank snapshots remain separate from the mandatory baseline question per section.
-function additionalBankQuestionMarkup(record) {
-  const items = record.additionalBankQuestions || [];
-  return items.map((item, index) => {
-    const isMST = record.module === "MST";
-    const title = item.section_title || item.sectionTitle || ("Section " + (item.section_number || item.formNo));
-    const text = isMST ? item.questionText : item.question_text;
-    const id = isMST ? item.questionId : item.question_id;
-    const commentPath = `additionalBankQuestions[${index}].comment`;
-    const gradePath = isMST ? `additionalBankQuestions[${index}].grade` : `additionalBankQuestions[${index}].evaluation`;
-    return `<details class="question-card" open>
-      <summary><div class="question-top"><div><div class="question-label">Additional bank question · ${esc(id)}</div><div class="question-title">${esc(title)}</div></div><span class="status-pill">Selected</span></div></summary>
-      <p class="question-text">${esc(text)}</p>
-      <div class="question-assessment">
-        ${textareaField("Comments on reply", commentPath, item.comment || "", readOnlyRecord(record))}
-        ${selectField(isMST ? "Grade" : "Evaluation", gradePath, isMST ? item.grade : (item.evaluation || item.grade),
-          GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnlyRecord(record), "grade-field")}
-      </div>
-      <button class="button button-danger" type="button" data-remove-bank-question="${index}" ${readOnlyRecord(record) ? "disabled" : ""}>Remove additional question</button>
-    </details>`;
-  }).join("");
+// Additional approved-bank and auditor questions are rendered inside their own section.
+function additionalBankQuestionMarkup(record, sectionNumber) {
+  return (record.additionalBankQuestions || []).map((item, index) => ({item,index}))
+    .filter(({item}) => Number(record.module === "MST" ? item.formNo : item.section_number) === Number(sectionNumber))
+    .map(({item,index}) => {
+      const isMST = record.module === "MST";
+      const title = item.section_title || item.sectionTitle || ("Section " + sectionNumber);
+      const text = isMST ? item.questionText : item.question_text;
+      const id = isMST ? item.questionId : item.question_id;
+      const commentPath = `additionalBankQuestions[${index}].comment`;
+      const gradePath = isMST ? `additionalBankQuestions[${index}].grade` : `additionalBankQuestions[${index}].evaluation`;
+      return `<details class="question-card" open>
+        <summary><div class="question-top"><div><div class="question-label">Additional approved question · ${esc(id)}</div><div class="question-title">${esc(title)}</div></div><span class="status-pill">Selected</span></div></summary>
+        <p class="question-text">${esc(text)}</p>
+        <div class="question-assessment">
+          ${textareaField("Auditor comments on reply", commentPath, item.comment || "", readOnlyRecord(record))}
+          ${selectField(isMST ? "Grade" : "Evaluation", gradePath, isMST ? item.grade : (item.evaluation || item.grade),
+            GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnlyRecord(record), "grade-field")}
+        </div>
+        <button class="button button-danger" type="button" data-remove-bank-question="${index}" ${readOnlyRecord(record) ? "disabled" : ""}>Remove additional question</button>
+      </details>`;
+    }).join("");
+}
+function auditorQuestionsForSectionMarkup(record, sectionNumber, sectionTitle, readOnly) {
+  if (!Array.isArray(record.auditorQuestions)) record.auditorQuestions = [];
+  const rows = record.auditorQuestions.map((item,index)=>({item,index}))
+    .filter(({item})=>Number(item.sectionNumber)===Number(sectionNumber))
+    .map(({item,index})=>`
+      <details class="question-card" open>
+        <summary><div class="question-top"><div><div class="question-label">Auditor-added question · ${esc(item.id)}</div><div class="question-title">${esc(sectionTitle)}</div><div class="question-meta">Own question · ${esc(item.difficulty)}</div></div><span class="status-pill">Auditor-added</span></div></summary>
+        <div class="form-grid">
+          ${selectField("Difficulty", `auditorQuestions[${index}].difficulty`, item.difficulty, ["Easy","Medium","Hard"], readOnly)}
+          ${textareaField("Question", `auditorQuestions[${index}].question`, item.question, readOnly, "span-all")}
+          ${textareaField("Expected answer / assessment guidance", `auditorQuestions[${index}].expectedAnswer`, item.expectedAnswer, readOnly, "span-all")}
+          ${textareaField("Candidate answer", `auditorQuestions[${index}].candidateAnswer`, item.candidateAnswer, readOnly, "span-all")}
+          ${textareaField("Auditor comments", `auditorQuestions[${index}].comment`, item.comment, readOnly, "span-all")}
+          ${selectField("Evaluation", `auditorQuestions[${index}].evaluation`, item.evaluation, GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnly)}
+        </div>
+        <div class="question-controls">
+          <button class="button button-secondary" type="button" data-save-auditor-question-bank="${index}" ${readOnly ? "disabled" : ""}>Save to my encrypted question bank</button>
+          <button class="button button-secondary" type="button" data-promote-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Export bank-review proposal</button>
+          <button class="button button-danger" type="button" data-remove-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Remove from interview</button>
+        </div>
+        <p class="small-help">This question is saved only with this interview unless explicitly saved to your encrypted personal bank.</p>
+      </details>`).join("");
+  return rows || '<p class="small-help">No auditor-added questions in this section yet.</p>';
 }
 function questionsMarkup(record, adapter) {
-  const cards = record.module === "MST"
-    ? adapter.formSections.map((item, index) =>
-      renderQuestionCard(record, adapter, record.sections[String(item.formNo)], index, item.formNo)
-    ).join("")
-    : record.questions.map((snapshot, index) => renderQuestionCard(record, adapter, snapshot, index)).join("");
+  const isMST = record.module === "MST";
+  const sections = isMST
+    ? adapter.formSections.map(item => ({number:item.formNo,title:item.title,snapshot:record.sections[String(item.formNo)]}))
+    : record.questions.map((snapshot,index) => ({number:snapshot.section_number,title:snapshot.section_title,snapshot,index}));
   const selectedIds = new Set([
-    ...(record.module === "MST" ? Object.values(record.sections).map(item => item.questionId) : record.questions.map(item => item.question_id)),
-    ...(record.additionalBankQuestions || []).map(item => record.module === "MST" ? item.questionId : item.question_id)
+    ...(isMST ? Object.values(record.sections).map(item => item.questionId) : record.questions.map(item => item.question_id)),
+    ...(record.additionalBankQuestions || []).map(item => isMST ? item.questionId : item.question_id)
   ]);
-  const sections = record.module === "MST"
-    ? adapter.formSections.map(item => ({ number: item.formNo, title: item.title }))
-    : record.questions.map(item => ({ number: item.section_number, title: item.section_title }));
-  const addControls = sections.map(item => {
-    const choices = (record.module === "MST" ? adapter.approvedQuestionsForForm(item.number) : questionChoices(record, adapter, item.number))
-      .filter(question => !selectedIds.has(question.id));
-    if (!choices.length) return "";
-    return `<label class="form-field">Add another approved question — ${esc(item.number)} · ${esc(item.title)}
-      <select data-add-bank-question="${item.number}" ${readOnlyRecord(record) ? "disabled" : ""}>
-        <option value="">Select an additional bank question…</option>
-        ${choices.map(question => `<option value="${esc(question.id)}">${esc(question.id)} · ${esc(String(record.module === "MST" ? question.text : question.question).slice(0, 115))}</option>`).join("")}
-      </select>
-    </label>`;
+  const blocks = sections.map((item,index) => {
+    const choices = (isMST ? adapter.approvedQuestionsForForm(item.number) : questionChoices(record,adapter,item.number))
+      .filter(question=>!selectedIds.has(question.id));
+    const addControl = choices.length ? `<label class="form-field">Add another approved question
+      <select data-add-bank-question="${item.number}" ${readOnlyRecord(record)?"disabled":""}>
+        <option value="">Select an approved question…</option>
+        ${choices.map(question=>`<option value="${esc(question.id)}">${esc(question.id)} · ${esc(String(isMST?question.text:question.question).slice(0,115))}</option>`).join("")}
+      </select></label>` : '<p class="small-help">No further eligible approved questions are available in this section.</p>';
+    const baseline = renderQuestionCard(record,adapter,item.snapshot,index,isMST?item.number:null);
+    const extras = additionalBankQuestionMarkup(record,item.number);
+    const own = auditorQuestionsForSectionMarkup(record,item.number,item.title,readOnlyRecord(record));
+    const auditorAdd = `<button class="button button-secondary" type="button" data-add-auditor-question="${item.number}" ${readOnlyRecord(record)?"disabled":""}>+ Add auditor question to this section</button>`;
+    return `<div class="question-section-block" data-question-section="${item.number}">
+      <h3>${esc(item.number)} · ${esc(item.title)}</h3>
+      <div class="question-list">${baseline}${extras}</div>
+      <div class="form-grid section-question-actions">${addControl}</div>
+      <div class="question-list auditor-question-list">${own}</div>
+      ${auditorAdd}
+    </div>`;
   }).join("");
-  const extras = record.additionalBankQuestions || [];
-  const count = (record.module === "MST" ? Object.keys(record.sections).length : record.questions.length) + extras.length;
-  return section("Questionnaire — " + count + " selected questions",
-    `<div class="question-list">${cards}${additionalBankQuestionMarkup(record)}</div><div class="form-grid">${addControls}</div>`,
-    "You can add multiple approved questions to any section. Each additional question has its own assessment and comments; the original question remains selected.");
-}
-function auditorQuestionSection(record, adapter, readOnly) {
-  if (!Array.isArray(record.auditorQuestions)) record.auditorQuestions = [];
-  const sectionOptions = record.module === "MST"
-    ? adapter.formSections.map(item => ({ number: item.formNo, title: item.title }))
-    : record.questions.map(item => ({ number: item.section_number, title: item.section_title }));
-  const rows = record.auditorQuestions.map((item, index) => `
-    <details class="question-card" open>
-      <summary><div class="question-top"><div><div class="question-label">Auditor question · ${esc(item.id)}</div><div class="question-title">${esc(item.sectionTitle || "Section " + item.sectionNumber)}</div><div class="question-meta">Own question · ${esc(item.difficulty)}</div></div><span class="status-pill">Auditor-added</span></div></summary>
-      <div class="form-grid">
-        ${selectField("Section", `auditorQuestions[${index}].sectionNumber`, item.sectionNumber, sectionOptions.map(x => ({ value: x.number, label: x.number + " — " + x.title })), readOnly)}
-        ${selectField("Difficulty", `auditorQuestions[${index}].difficulty`, item.difficulty, ["Easy","Medium","Hard"], readOnly)}
-        ${textareaField("Question", `auditorQuestions[${index}].question`, item.question, readOnly, "span-all")}
-        ${textareaField("Expected answer / assessment guidance", `auditorQuestions[${index}].expectedAnswer`, item.expectedAnswer, readOnly, "span-all")}
-        ${textareaField("Candidate answer", `auditorQuestions[${index}].candidateAnswer`, item.candidateAnswer, readOnly, "span-all")}
-        ${textareaField("Auditor comments", `auditorQuestions[${index}].comment`, item.comment, readOnly, "span-all")}
-        ${selectField("Evaluation", `auditorQuestions[${index}].evaluation`, item.evaluation, GRADES.map(value => ({ value, label: value || "Not assessed" })), readOnly)}
-      </div>
-      <div class="question-controls">
-        <button class="button button-secondary" type="button" data-save-auditor-question-bank="${index}" ${readOnly ? "disabled" : ""}>Save to my encrypted question bank</button>\n        <button class="button button-secondary" type="button" data-promote-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Export bank-review proposal</button>
-        <button class="button button-danger" type="button" data-remove-auditor-question="${index}" ${readOnly ? "disabled" : ""}>Remove from interview</button>
-      </div>
-      <p class="small-help">This question belongs only to this interview. Export creates a proposal for owner review; it does not modify the approved public bank.</p>
-    </details>`).join("");
-  return section("Auditor-added questions — " + record.auditorQuestions.length,
-    `<div class="question-list">${rows || '<p class="small-help">No additional questions have been added to this interview.</p>'}</div>
-     <button class="button button-secondary" type="button" data-add-auditor-question ${readOnly ? "disabled" : ""}>+ Add auditor question</button>`,
-    "Additional questions are saved with this interview and remain separate from the approved standard question bank.");
+  const extraCount=(record.additionalBankQuestions||[]).length;
+  const ownCount=(record.auditorQuestions||[]).length;
+  const count=sections.length+extraCount+ownCount;
+  return section("Questionnaire — "+count+" questions",blocks,
+    "Additional approved questions and auditor-created questions are managed directly inside each corresponding section. Each question has its own auditor comments and assessment.");
 }
 function renderEditor(record, adapter) {
   state.activeRecord = clone(record);
@@ -1137,7 +1139,6 @@ function renderEditor(record, adapter) {
   if (record.module === "OOW") html += oowModuleFields(record, readOnly);
   if (record.module === "MST") html += mstModuleFields(record, readOnly);
   html += questionsMarkup(record, adapter);
-  html += auditorQuestionSection(record, adapter, readOnly);
   $("#editor-content").innerHTML = html;
   $("#save-status").textContent = readOnly ? "Read-only" : "Changes are autosaved";
   $("#generate-report").disabled = false;
@@ -1691,12 +1692,13 @@ function bindUI() {
       const sections = record.module === "MST"
         ? state.activeAdapter.formSections
         : record.questions.map(item => ({ formNo: item.section_number, title: item.section_title }));
-      const first = sections[0];
+      const requestedSection = Number(addAuditor.dataset.addAuditorQuestion);
+      const selectedSection = sections.find(item => Number(item.formNo ?? item.section_number) === requestedSection) || sections[0];
       record.auditorQuestions ||= [];
       record.auditorQuestions.push(createAuditorQuestion({
         idFactory: () => crypto.randomUUID(),
-        sectionNumber: first.formNo ?? first.section_number,
-        sectionTitle: first.title ?? first.section_title,
+        sectionNumber: selectedSection.formNo ?? selectedSection.section_number,
+        sectionTitle: selectedSection.title ?? selectedSection.section_title,
         question: "New auditor question",
         now: new Date().toISOString()
       }));
