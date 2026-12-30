@@ -3,6 +3,8 @@
  * Other modules retain the generic editable report export.
  */
 const TEMPLATE_URL = "./assets/templates/Form-001-CE-Rev2-Dec-2026-Blank.docx";
+const MST_TEMPLATE_URL = "./assets/templates/Form-001-MST-Word-Template.docx";
+import { MST_FORM_SECTIONS } from "./modules/mst/adapter.mjs";
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const clean = v => String(v ?? "").trim();
 const escName = v => clean(v).replace(/[^\\p{L}\\p{N}-]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 60);
@@ -164,6 +166,266 @@ async function ceTemplateBlob(record) {
   target.compressed=await transform(updated,"deflate-raw","deflate");target.usize=updated.length;target.csize=target.compressed.length;target.crc=crc32(updated);
   return writeZip(entries);
 }
+
+// MST Word export: fill the approved Master Form 001 Word design rather than
+// generating a generic text-only document. The original template preserves
+// fonts, table geometry, logo, header/footer fields and page-number fields.
+function directRows(table) {
+  return Array.from(table.children).filter(node => node.namespaceURI === W && node.localName === "tr");
+}
+function directCells(row) {
+  return Array.from(row.children).filter(node => node.namespaceURI === W && node.localName === "tc");
+}
+function directParagraphs(cell) {
+  return Array.from(cell.children).filter(node => node.namespaceURI === W && node.localName === "p");
+}
+function directRuns(paragraph) {
+  return Array.from(paragraph.children).filter(node => node.namespaceURI === W && node.localName === "r");
+}
+function setRunText(run, value) {
+  const doc = run.ownerDocument;
+  for (const child of Array.from(run.children)) {
+    if (!(child.namespaceURI === W && child.localName === "rPr")) run.removeChild(child);
+  }
+  const t = doc.createElementNS(W, "w:t");
+  t.textContent = String(value ?? "");
+  if (String(value ?? "").startsWith(" ") || String(value ?? "").endsWith(" ")) {
+    t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+  }
+  run.appendChild(t);
+  return run;
+}
+function replaceCellRuns(cell, values, templateIndexes = []) {
+  const paragraphs = directParagraphs(cell);
+  const paragraph = paragraphs[0] || cell.appendChild(cell.ownerDocument.createElementNS(W, "w:p"));
+  const templates = directRuns(paragraph);
+  for (const child of Array.from(paragraph.children)) {
+    if (!(child.namespaceURI === W && child.localName === "pPr")) paragraph.removeChild(child);
+  }
+  values.forEach((value, index) => {
+    const sourceIndex = templateIndexes[index] ?? Math.min(index, Math.max(0, templates.length - 1));
+    const source = templates[sourceIndex] || templates[templates.length - 1];
+    const run = source ? source.cloneNode(true) : cell.ownerDocument.createElementNS(W, "w:r");
+    setRunText(run, value);
+    paragraph.appendChild(run);
+  });
+  for (const extra of paragraphs.slice(1)) extra.parentNode.removeChild(extra);
+}
+function setCellLabelValue(cell, label, value) {
+  const paragraph = directParagraphs(cell)[0];
+  const runs = paragraph ? directRuns(paragraph) : [];
+  replaceCellRuns(cell, [label, value], [0, Math.max(0, runs.length - 1)]);
+}
+function mstDateParts(value) {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return { day: clean(value), suffix: "", monthYear: "" };
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" :
+    ({1:"st",2:"nd",3:"rd"}[day % 10] || "th");
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return { day: String(day), suffix: suffix, monthYear: "-" + (months[month - 1] || "") + "., " + year };
+}
+function setMstDateCell(cell, value) {
+  const parts = mstDateParts(value);
+  const paragraph = directParagraphs(cell)[0];
+  const runs = paragraph ? directRuns(paragraph) : [];
+  if (runs.length >= 5) {
+    const indexes = runs.length >= 6 ? [0, 1, 3, 4, 5] : [0, 1, 2, 3, 4];
+    replaceCellRuns(cell, ["Date:", " ", parts.day, parts.suffix, parts.monthYear], indexes);
+  } else {
+    setCell(cell, "Date: " + (clean(value) ? parts.day + parts.suffix + parts.monthYear : ""));
+  }
+}
+function makeParagraphFromTemplate(template, text) {
+  const paragraph = template.cloneNode(true);
+  for (const child of Array.from(paragraph.children)) {
+    if (!(child.namespaceURI === W && child.localName === "pPr")) paragraph.removeChild(child);
+  }
+  const sourceRun = directRuns(template)[0];
+  const run = sourceRun ? sourceRun.cloneNode(true) : paragraph.ownerDocument.createElementNS(W, "w:r");
+  setRunText(run, text);
+  paragraph.appendChild(run);
+  return paragraph;
+}
+function replaceCellParagraphs(cell, values, templateIndex = 0) {
+  const templates = directParagraphs(cell);
+  const first = templates[0] || cell.ownerDocument.createElementNS(W, "w:p");
+  const fallback = templates[Math.min(templateIndex, templates.length - 1)] || first;
+  for (const child of Array.from(cell.children)) {
+    if (!(child.namespaceURI === W && child.localName === "tcPr")) cell.removeChild(child);
+  }
+  const lines = values.length ? values : [""];
+  lines.forEach((value, index) => {
+    const template = index === 0 ? first : fallback;
+    cell.appendChild(makeParagraphFromTemplate(template, value));
+  });
+}
+function splitMstQuestionText(value) {
+  return String(value ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+function gradeLine(value) {
+  const grade = clean(value);
+  return grade ? "Grade: " + grade : "";
+}
+function mstQuestionEntries(record) {
+  const entries = [];
+  const extras = Array.isArray(record.additionalBankQuestions) ? record.additionalBankQuestions : [];
+  const auditor = Array.isArray(record.auditorQuestions) ? record.auditorQuestions : [];
+  for (const section of MST_FORM_SECTIONS) {
+    const baseline = record.sections?.[String(section.formNo)] || {};
+    entries.push({
+      kind: "baseline",
+      number: String(section.formNo) + ".",
+      title: section.title,
+      prompts: splitMstQuestionText(baseline.questionText),
+      comments: [clean(baseline.comment), gradeLine(baseline.grade)].filter(Boolean)
+    });
+    for (const item of extras.filter(row => Number(row.formNo ?? row.section_number) === section.formNo)) {
+      const id = clean(item.questionId || item.question_id);
+      entries.push({
+        kind: "additional",
+        number: id || (String(section.formNo) + ".A"),
+        title: section.title + " — Additional approved question",
+        prompts: splitMstQuestionText(item.questionText || item.question_text),
+        comments: [clean(item.comment), gradeLine(item.grade || item.evaluation)].filter(Boolean)
+      });
+    }
+    let ownIndex = 0;
+    for (const item of auditor.filter(row => Number(row.sectionNumber) === section.formNo)) {
+      ownIndex += 1;
+      entries.push({
+        kind: "auditor",
+        number: String(section.formNo) + ".A" + ownIndex,
+        title: section.title + " — Auditor-added question",
+        prompts: splitMstQuestionText(item.question),
+        comments: [
+          clean(item.candidateAnswer) ? "Candidate answer: " + clean(item.candidateAnswer) : "",
+          clean(item.comment) ? "Auditor comments: " + clean(item.comment) : "",
+          clean(item.evaluation) ? "Evaluation: " + clean(item.evaluation) : ""
+        ].filter(Boolean)
+      });
+    }
+  }
+  return entries;
+}
+function splitMstRemarks(value, count = 5, maxChars = 88) {
+  const text = String(value ?? "").trim();
+  if (!text) return Array.from({ length: count }, () => "");
+  const explicit = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const source = explicit.length > 1 ? explicit.join(" ") : text;
+  const words = source.split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    if (line && (line + " " + word).length > maxChars) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? line + " " + word : word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > count) {
+    lines[count - 1] = lines.slice(count - 1).join(" ");
+    lines.length = count;
+  }
+  while (lines.length < count) lines.push("");
+  return lines;
+}
+function fillMST(xml, record) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) {
+    throw new Error("The original MST Word template document.xml is malformed.");
+  }
+  const tables = Array.from(doc.getElementsByTagNameNS(W, "tbl"));
+  if (tables.length < 8) throw new Error("The MST Word template structure is incomplete (expected 8 tables).");
+  const rows = table => directRows(table).map(row => directCells(row));
+  const cell = (tableIndex, rowIndex, cellIndex) => rows(tables[tableIndex])[rowIndex]?.[cellIndex];
+  const candidate = record.candidate || {};
+  const interviewer = record.interviewer || {};
+
+  setMstDateCell(cell(0, 0, 0), candidate.date);
+  setCellLabelValue(cell(0, 0, 1), "Vessel: ", candidate.vessel);
+  setCellLabelValue(cell(0, 1, 0), "Rank / Name: ", [candidate.rank, candidate.name].filter(Boolean).join(" "));
+  setCellLabelValue(cell(0, 2, 0), "ID number: ", candidate.idNumber);
+
+  const contracts = Array.isArray(record.contracts) ? record.contracts : [];
+  for (let index = 0; index < 3; index += 1) {
+    const item = contracts[index] || {};
+    setCell(cell(1, index + 1, 0), item.company);
+    setCell(cell(1, index + 1, 1), item.vessel);
+    setCell(cell(1, index + 1, 2), item.rankPeriod);
+  }
+
+  const initial = record.initial || {};
+  const initialValues = [initial.shipType, initial.tradingArea, initial.cargo, initial.mixedCrew, initial.english];
+  initialValues.forEach((value, index) => setCell(cell(2, index + 1, 1), value));
+
+  // Form 001 Word reference contains nine inspection rows. The PWA schema also
+  // stores four supplementary inspection areas, which are not part of this form.
+  const inspectionIndexes = [0, 1, 2, 3, 4, 6, 7, 8, 12];
+  inspectionIndexes.forEach((sourceIndex, rowIndex) => {
+    const item = record.inspections?.[sourceIndex] || {};
+    setCell(cell(3, rowIndex + 1, 1), item.choice === "yes" ? "x" : "");
+    setCell(cell(3, rowIndex + 1, 2), item.choice === "no" ? "x" : "");
+    setCell(cell(3, rowIndex + 1, 3), item.comments);
+  });
+
+  const questionnaire = tables[4];
+  const questionnaireRows = directRows(questionnaire);
+  const prototypeRow = questionnaireRows[1];
+  if (!questionnaireRows[0] || !prototypeRow) {
+    throw new Error("The MST Word template has no questionnaire row prototype.");
+  }
+  const entries = mstQuestionEntries(record);
+  for (const existing of questionnaireRows.slice(1)) existing.parentNode.removeChild(existing);
+  for (const entry of entries) {
+    const row = prototypeRow.cloneNode(true);
+    const cells = directCells(row);
+    if (cells.length < 3) throw new Error("The MST questionnaire row prototype must contain three cells.");
+    setCell(cells[0], entry.number);
+    replaceCellParagraphs(cells[1], [entry.title, ...entry.prompts], 1);
+    replaceCellParagraphs(cells[2], entry.comments, 0);
+    questionnaire.appendChild(row);
+  }
+
+  const acceptable = record.acceptable === "yes" ? "YES" :
+    record.acceptable === "no" ? "NO" : "NOT SELECTED";
+  replaceCellRuns(cell(5, 0, 0), ["CANDIDATE ACCEPTABLE: (YES/NO)   ", acceptable], [0, 4]);
+
+  splitMstRemarks(record.remarks).forEach((line, index) => setCell(cell(6, index, 0), line));
+
+  const newcomer = ["Newcomer", "newcomer"].includes(record.purpose);
+  const promotion = ["Promotion", "promotion"].includes(record.purpose);
+  setCell(cell(7, 1, 0), record.method === "office" ? "Office:  face to face" : "Office:");
+  setCell(cell(7, 2, 0), record.method === "camera" ? "Web Camera: Yes" : "Web Camera:");
+  setCell(cell(7, 3, 0), record.method === "telephone" ? "Telephone* Yes" : "Telephone*");
+  setCell(cell(7, 1, 1), newcomer ? "Newcomer: Yes" : "Newcomer");
+  setCell(cell(7, 2, 1), promotion ? "Promotion: Yes" : "Promotion");
+  setCellLabelValue(cell(7, 1, 2), "Name: ", interviewer.name);
+  setCellLabelValue(cell(7, 2, 2), "Position: ", interviewer.position);
+  setMstDateCell(cell(7, 3, 2), interviewer.date);
+
+  return new XMLSerializer().serializeToString(doc);
+}
+async function mstTemplateBlob(record) {
+  const response = await fetch(MST_TEMPLATE_URL, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Could not load the original Form 001 MST Word template (HTTP " + response.status + ").");
+  }
+  const entries = await readZip(new Uint8Array(await response.arrayBuffer()));
+  const target = entries.find(entry => entry.name === "word/document.xml");
+  if (!target) throw new Error("The original MST Word template has no word/document.xml part.");
+  if (target.method !== 8) throw new Error("Unsupported compression method in original MST DOCX document.xml.");
+  const source = await transform(target.compressed, "deflate-raw", "inflate");
+  const updated = new TextEncoder().encode(fillMST(new TextDecoder().decode(source), record));
+  target.compressed = await transform(updated, "deflate-raw", "deflate");
+  target.usize = updated.length;
+  target.csize = target.compressed.length;
+  target.crc = crc32(updated);
+  return writeZip(entries);
+}
+
 // Generic non-CE export intentionally retains its existing compact structure.
 function genericXml(r) {
   const esc=v=>String(v??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -181,7 +443,7 @@ function genericXml(r) {
 }
 export async function downloadWordReport(record) {
   if(!record||!record.candidate) throw new TypeError("A valid interview record is required.");
-  const blob=record.module==="CE"?await ceTemplateBlob(record):genericXml(record);
+  const blob=record.module==="CE"?await ceTemplateBlob(record):record.module==="MST"?await mstTemplateBlob(record):genericXml(record);
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="Form-001-"+record.module+"-"+(escName(record.candidate.name)||"Candidate")+"-"+(escName(record.candidate.date)||"Interview")+".docx";
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
