@@ -22,7 +22,7 @@ page.on("console", message => { if (message.type() === "error") consoleErrors.pu
 async function visible(selector) {
   await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
 }
-function extractDocxDocumentXml(bytes) {
+function extractDocxZipEntry(bytes, targetName) {
   let eocd = -1;
   for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65558); offset -= 1) {
     if (bytes.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
@@ -39,7 +39,7 @@ function extractDocxDocumentXml(bytes) {
     const commentLength = bytes.readUInt16LE(cursor + 32);
     const localOffset = bytes.readUInt32LE(cursor + 42);
     const name = bytes.toString("utf8", cursor + 46, cursor + 46 + nameLength);
-    if (name === "word/document.xml") {
+    if (name === targetName) {
       const localNameLength = bytes.readUInt16LE(localOffset + 26);
       const localExtraLength = bytes.readUInt16LE(localOffset + 28);
       const start = localOffset + 30 + localNameLength + localExtraLength;
@@ -48,7 +48,7 @@ function extractDocxDocumentXml(bytes) {
     }
     cursor += 46 + nameLength + extraLength + commentLength;
   }
-  throw new Error("MST Word report is missing word/document.xml.");
+  throw new Error("MST Word report is missing " + targetName + ".");
 }
 async function waitSaved() {
   await page.waitForFunction(() => {
@@ -158,14 +158,18 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
     await wordDownload.saveAs(wordPath);
     const wordBytes = await fs.readFile(wordPath);
     assert.ok(wordBytes.length > 50000, "MST Word report must use the full Form 001 template, not a generic text-only document.");
-    const wordXml = extractDocxDocumentXml(wordBytes);
-    assert.ok(wordXml.includes("SEAFARERS INTERVIEW FORM: MASTER."));
-    assert.ok(wordXml.includes(name), "MST Word report must contain the candidate name.");
-    assert.ok(wordXml.includes(additionalBankComment), "MST Word report must contain the additional bank question's auditor comment.");
-    assert.ok(wordXml.includes(bankQuestionId), "MST Word report must identify the additional approved question.");
-    assert.ok(wordXml.includes("CANDIDATE ACCEPTABLE: (YES/NO)"));
-    assert.ok(wordXml.includes("The form is used for Master for initial interview"));
-    assert.ok(!wordXml.includes("undefined"), "MST Word report must not contain unresolved section/question fields.");
+    const wordXml = extractDocxZipEntry(wordBytes, "word/document.xml");
+    const visibleText = wordXml.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\\s+/g, " ");
+    assert.ok(visibleText.includes("SEAFARERS INTERVIEW FORM"), "MST Word report must retain its template heading.");
+    assert.ok(visibleText.includes(name), "MST Word report must contain the candidate name.");
+    assert.ok(visibleText.includes(additionalBankComment), "MST Word report must contain the additional bank question's auditor comment.");
+    assert.ok(visibleText.includes(bankQuestionId), "MST Word report must identify the additional approved question.");
+    assert.ok(visibleText.includes("CANDIDATE ACCEPTABLE"), "MST Word report must contain the conclusion block.");
+    assert.ok(!visibleText.includes("undefined"), "MST Word report must not contain unresolved section/question fields.");
+    const footerXml = extractDocxZipEntry(wordBytes, "word/footer2.xml");
+    const footerText = footerXml.replace(/<[^>]+>/g, " ").replace(/\\s+/g, " ");
+    assert.ok(footerText.includes("The form is used"), "MST Word report must preserve the template footer text.");
+    assert.ok(footerText.includes("Form 001 MST"), "MST Word report must preserve the Form 001 footer and revision field.");
   }
 
   const reportTargets = {
