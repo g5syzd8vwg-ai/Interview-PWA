@@ -37,6 +37,8 @@ test("MST Word export uses the original MST template and maps all 15 questionnai
   assert.ok(source.includes("record.interviewer"));
   assert.ok(source.includes("resolveSectionTitle"));
   assert.ok(source.includes('"Additional question"'));
+  assert.ok(source.includes("const sectionLabel = q =>"));
+  assert.ok(source.includes("sectionLabel(q)+"));
   assert.ok(!source.includes('title:q.sectionTitle||"",text:q.question||""'));
 });
  
