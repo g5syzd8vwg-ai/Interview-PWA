@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { inflateRawSync } from "node:zlib";
 import { chromium, webkit } from "playwright";
 import { PDFDocument } from "pdf-lib";
 
@@ -20,6 +21,34 @@ page.on("console", message => { if (message.type() === "error") consoleErrors.pu
 
 async function visible(selector) {
   await page.locator(selector).waitFor({ state: "visible", timeout: 15000 });
+}
+function extractDocxDocumentXml(bytes) {
+  let eocd = -1;
+  for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65558); offset -= 1) {
+    if (bytes.readUInt32LE(offset) === 0x06054b50) { eocd = offset; break; }
+  }
+  assert.notEqual(eocd, -1, "Word report must be a valid ZIP/DOCX container.");
+  const entryCount = bytes.readUInt16LE(eocd + 10);
+  let cursor = bytes.readUInt32LE(eocd + 16);
+  for (let index = 0; index < entryCount; index += 1) {
+    assert.equal(bytes.readUInt32LE(cursor), 0x02014b50, "DOCX central directory entry must be valid.");
+    const method = bytes.readUInt16LE(cursor + 10);
+    const compressedSize = bytes.readUInt32LE(cursor + 20);
+    const nameLength = bytes.readUInt16LE(cursor + 28);
+    const extraLength = bytes.readUInt16LE(cursor + 30);
+    const commentLength = bytes.readUInt16LE(cursor + 32);
+    const localOffset = bytes.readUInt32LE(cursor + 42);
+    const name = bytes.toString("utf8", cursor + 46, cursor + 46 + nameLength);
+    if (name === "word/document.xml") {
+      const localNameLength = bytes.readUInt16LE(localOffset + 26);
+      const localExtraLength = bytes.readUInt16LE(localOffset + 28);
+      const start = localOffset + 30 + localNameLength + localExtraLength;
+      const compressed = bytes.subarray(start, start + compressedSize);
+      return method === 8 ? inflateRawSync(compressed).toString("utf8") : compressed.toString("utf8");
+    }
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  throw new Error("MST Word report is missing word/document.xml.");
 }
 async function waitSaved() {
   await page.waitForFunction(() => {
@@ -118,6 +147,25 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   if (completedVessel) {
     assert.equal(await page.locator('[data-path="candidate.vessel"]').inputValue(), completedVessel);
     assert.equal(await page.locator("#editor-status").textContent(), "Completed");
+  }
+
+  if (moduleId === "MST") {
+    const [wordDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("#generate-word-report").click()
+    ]);
+    const wordPath = `${artifactDir}/MST-Word-Report.docx`;
+    await wordDownload.saveAs(wordPath);
+    const wordBytes = await fs.readFile(wordPath);
+    assert.ok(wordBytes.length > 50000, "MST Word report must use the full Form 001 template, not a generic text-only document.");
+    const wordXml = extractDocxDocumentXml(wordBytes);
+    assert.ok(wordXml.includes("SEAFARERS INTERVIEW FORM: MASTER."));
+    assert.ok(wordXml.includes(name), "MST Word report must contain the candidate name.");
+    assert.ok(wordXml.includes(additionalBankComment), "MST Word report must contain the additional bank question's auditor comment.");
+    assert.ok(wordXml.includes(bankQuestionId), "MST Word report must identify the additional approved question.");
+    assert.ok(wordXml.includes("CANDIDATE ACCEPTABLE: (YES/NO)"));
+    assert.ok(wordXml.includes("The form is used for Master for initial interview"));
+    assert.ok(!wordXml.includes("undefined"), "MST Word report must not contain unresolved section/question fields.");
   }
 
   const reportTargets = {
