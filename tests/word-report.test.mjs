@@ -27,6 +27,16 @@ test("CE export maps the full Form 001 record, including all 14 competency rows"
   assert.ok(source.includes("8 pt for question text"));
 });
 
+test("MST Word export uses the original MST template and maps all 15 questionnaire items", () => {
+  assert.ok(source.includes("Form-001-MST-Word-Template.docx"));
+  assert.ok(source.includes("function fillMST(xml, record)"));
+  assert.ok(source.includes('record.module==="MST"?await mstTemplateBlob(record)'));
+  assert.ok(source.includes('for(let n=1;n<=15;n++)'));
+  assert.ok(source.includes("record.additionalBankQuestions"));
+  assert.ok(source.includes("record.auditorQuestions"));
+  assert.ok(source.includes("record.interviewer"));
+});
+ 
 test("Word export handler awaits template loading and surfaces export errors", () => {
   assert.ok(app.includes("await downloadWordReport(state.activeRecord)"));
   assert.ok(app.includes("Word report export failed"));
