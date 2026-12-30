@@ -58,6 +58,10 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   await bankSelector.selectOption(bankQuestionId);
   const additionalCard = page.locator(".question-card").filter({ hasText: "Additional approved question" }).last();
   await additionalCard.waitFor({ state: "visible", timeout: 10000 });
+  assert.ok(
+    await additionalCard.locator(".guidance-unavailable, details.guidance-detail").count(),
+    moduleId + " additional approved question must render its own private Auditor Guidance area."
+  );
   const additionalCommentField = additionalCard.locator('textarea[data-path$=".comment"]');
   await additionalCommentField.waitFor({ state: "visible" });
   additionalBankComment = "Synthetic approved-bank auditor comment — " + moduleId;
