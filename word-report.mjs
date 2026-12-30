@@ -160,11 +160,17 @@ function fillMST(xml, record) {
     if(!q) throw new Error("MST Word report is missing questionnaire item "+n+".");
     questionRows.push({number:n,title:sectionTitles.get(n),text:q.questionText||"",comment:q.comment||"",grade:q.grade||""});
   }
+  const resolveSectionTitle = q => {
+    const raw = q.sectionNumber ?? q.section_number ?? q.formNo ?? q.form_no;
+    const number = Number(raw);
+    return clean(q.sectionTitle || q.section_title) ||
+      (Number.isFinite(number) && number > 0 ? (sectionTitles.get(number) || "Section " + number) : "Additional question");
+  };
   for(const q of (record.additionalBankQuestions||[])){
-    questionRows.push({number:questionRows.length+1,title:q.sectionTitle||sectionTitles.get(Number(q.formNo))||"",text:q.questionText||"",comment:q.comment||"",grade:q.grade||q.evaluation||""});
+    questionRows.push({number:questionRows.length+1,title:resolveSectionTitle(q),text:q.questionText||q.question_text||"",comment:q.comment||"",grade:q.grade||q.evaluation||""});
   }
   for(const q of (record.auditorQuestions||[])){
-    questionRows.push({number:questionRows.length+1,title:q.sectionTitle||"",text:q.question||"",comment:q.comment||"",grade:q.evaluation||""});
+    questionRows.push({number:questionRows.length+1,title:resolveSectionTitle(q),text:q.question||q.questionText||q.question_text||"",comment:q.comment||"",grade:q.evaluation||q.grade||""});
   }
   const questionTable=tables[4], qRows=rows(questionTable);
   for(let i=0;i<questionRows.length;i++){
