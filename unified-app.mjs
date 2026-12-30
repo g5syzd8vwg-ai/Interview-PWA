@@ -1699,7 +1699,7 @@ function bindUI() {
         idFactory: () => crypto.randomUUID(),
         sectionNumber: selectedSection.formNo ?? selectedSection.section_number,
         sectionTitle: selectedSection.title ?? selectedSection.section_title,
-        question: "",
+        question: "New auditor question",
         now: new Date().toISOString()
       }));
       state.dirty = true;
