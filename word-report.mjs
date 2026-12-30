@@ -1,3 +1,4 @@
+import { generateMSTWordReport } from "./mst-word-report.mjs";
 /**
  * Template-preserving Word export for CE (Form 001 Rev.2 / Dec.2026).
  * Other modules retain the generic editable report export.
@@ -180,6 +181,7 @@ function genericXml(r) {
   return new Blob([...locals,...centrals,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
 export async function downloadWordReport(record) {
+  if (record?.module === "MST") return generateMSTWordReport(record);
   if(!record||!record.candidate) throw new TypeError("A valid interview record is required.");
   const blob=record.module==="CE"?await ceTemplateBlob(record):genericXml(record);
   const url=URL.createObjectURL(blob),a=document.createElement("a");
