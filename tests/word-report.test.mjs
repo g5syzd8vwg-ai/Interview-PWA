@@ -27,9 +27,31 @@ test("CE export maps the full Form 001 record, including all 14 competency rows"
   assert.ok(source.includes("8 pt for question text"));
 });
 
+test("MST Word export uses the original MST template and maps all 15 questionnaire items", () => {
+  assert.ok(source.includes("Form-001-MST-Word-Template.docx"));
+  assert.ok(source.includes("function fillMST(xml, record)"));
+  assert.ok(source.includes('record.module==="MST"?await mstTemplateBlob(record)'));
+  assert.ok(source.includes('for(let n=1;n<=15;n++)'));
+  assert.ok(source.includes("record.additionalBankQuestions"));
+  assert.ok(source.includes("record.auditorQuestions"));
+  assert.ok(source.includes("record.interviewer"));
+  assert.ok(source.includes("resolveSectionTitle"));
+  assert.ok(source.includes('"Additional question"'));
+  assert.ok(source.includes("const sectionLabel = q =>"));
+  assert.ok(source.includes("sectionLabel(q)+"));
+  assert.ok(!source.includes('title:q.sectionTitle||"",text:q.question||""'));
+});
+ 
 test("Word export handler awaits template loading and surfaces export errors", () => {
   assert.ok(app.includes("await downloadWordReport(state.activeRecord)"));
   assert.ok(app.includes("Word report export failed"));
+});
+test("MST template asset is present and included in the Pages deployment package", async () => {
+  const template = await readFile(new URL("../assets/templates/Form-001-MST-Word-Template.docx", import.meta.url));
+  assert.equal(template.subarray(0, 2).toString("hex"), "504b", "MST template must be a ZIP-based DOCX file.");
+  const workflow = await readFile(new URL("../.github/workflows/deploy-test-pages.yml", import.meta.url), "utf8");
+  assert.ok(workflow.includes("cp -R data modules platform assets dist/"), "Pages deployment must copy the assets directory.");
+  assert.ok(workflow.includes("'assets/**'"), "Changes to template assets must trigger deployment.");
 });
 
 test("CE template asset is present in the Pages deployment package", async () => {
