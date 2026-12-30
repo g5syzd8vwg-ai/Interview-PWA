@@ -115,6 +115,91 @@ function addParagraph(cell, value) {
   t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
   r.appendChild(t);p.appendChild(r);cell.appendChild(p);
 }
+function fillMST(xml, record) {
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length) throw new Error("The original MST DOCX document.xml is malformed.");
+  const tables=Array.from(doc.getElementsByTagNameNS(W,"tbl"));
+  if(tables.length<8) throw new Error("The original MST Word template is incomplete (expected 8 tables).");
+  const rows=t=>Array.from(t.getElementsByTagNameNS(W,"tr")).map(tr=>Array.from(tr.children).filter(x=>x.namespaceURI===W&&x.localName==="tc"));
+  const c=(ti,ri,ci)=>rows(tables[ti])[ri]?.[ci];
+  const cand=record.candidate||{}, iv=record.interviewer||{};
+  const date=v=>{const m=String(v||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return m?m[3]+"th-"+m[2]+"-"+m[1]:clean(v);};
+  const rank=cand.rank||"";
+  setCell(c(0,0,0),date(cand.date),{append:true});
+  setCell(c(0,0,1),cand.vessel,{append:true});
+  setCell(c(0,1,0),rank+" / "+clean(cand.name),{append:true});
+  setCell(c(0,2,0),cand.idNumber,{append:true});
+  (record.contracts||[]).slice(0,3).forEach((x,i)=>{setCell(c(1,i+1,0),x.company);setCell(c(1,i+1,1),x.vessel);setCell(c(1,i+1,2),x.rankPeriod);});
+  const initial=record.initial||{};
+  ["shipType","tradingArea","cargo","mixedCrew","english"].forEach((key,i)=>setCell(c(2,i+1,1),initial[key]||""));
+  (record.inspections||[]).slice(0,9).forEach((x,i)=>{
+    setCell(c(3,i+1,1),x.choice==="yes"?"x":"");
+    setCell(c(3,i+1,2),x.choice==="no"?"x":"");
+    setCell(c(3,i+1,3),x.comments||"");
+  });
+  const sectionTitles=new Map([
+    [1,"Mandatory Rules, Regulations, Conventions, Codes, Guidelines and Standards"],
+    [2,"Safety Culture & HSSE Excellence, Risk Management"],
+    [3,"Reporting & Monitoring"],
+    [4,"Crew Management, Organization, Motivation & Teamwork"],
+    [5,"Permit-to-Work — Types, Procedures, Issuer/Receiver, LOTO"],
+    [6,"Safety Set — LSA / FFE"],
+    [7,"Emergency Response"],
+    [8,"Environment — MARPOL, Garbage, BWTS and Contingency Measures"],
+    [9,"Security — SSP, Security Awareness and Procedures"],
+    [10,"Bridge Procedures, BTM, Voyage Planning, COLREG, ARPA, ECDIS, UKC"],
+    [11,"Mooring & Anchoring"],
+    [12,"Ice Operations"],
+    [13,"Cargo Handling"],
+    [14,"Insurance and Claims Matters, P&I, H&M"],
+    [15,"Maintain Seaworthiness of the Ship"]
+  ]);
+  const questionRows=[];
+  for(let n=1;n<=15;n++){
+    const q=record.sections?.[String(n)];
+    if(!q) throw new Error("MST Word report is missing questionnaire item "+n+".");
+    questionRows.push({number:n,title:sectionTitles.get(n),text:q.questionText||"",comment:q.comment||"",grade:q.grade||""});
+  }
+  for(const q of (record.additionalBankQuestions||[])){
+    questionRows.push({number:questionRows.length+1,title:q.sectionTitle||sectionTitles.get(Number(q.formNo))||"",text:q.questionText||"",comment:q.comment||"",grade:q.grade||q.evaluation||""});
+  }
+  for(const q of (record.auditorQuestions||[])){
+    questionRows.push({number:questionRows.length+1,title:q.sectionTitle||"",text:q.question||"",comment:q.comment||"",grade:q.evaluation||""});
+  }
+  const questionTable=tables[4], qRows=rows(questionTable);
+  for(let i=0;i<questionRows.length;i++){
+    let row=qRows[i+1];
+    if(!row){
+      const clone=qRows[qRows.length-1][0].parentNode.cloneNode(true);
+      questionTable.appendChild(clone);
+      row=Array.from(clone.children).filter(x=>x.namespaceURI===W&&x.localName==="tc");
+    }
+    const q=questionRows[i];
+    setCell(row[0],String(q.number)+".");
+    setCell(row[1],q.title||"");
+    if(q.text) addParagraph(row[1],q.text);
+    setCell(row[2],[q.comment,q.grade].filter(Boolean).join("\\n"));
+  }
+  setCell(c(5,0,0),"CANDIDATE ACCEPTABLE: (YES/NO)   "+(record.acceptable==="yes"?"YES":record.acceptable==="no"?"NO":""));
+  const remarks=(record.remarks||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const remarkRows=rows(tables[6]);
+  remarks.forEach((line,i)=>{
+    let row=remarkRows[i];
+    if(!row){const clone=remarkRows[remarkRows.length-1][0].parentNode.cloneNode(true);tables[6].appendChild(clone);row=Array.from(clone.children).filter(x=>x.namespaceURI===W&&x.localName==="tc");}
+    setCell(row[0],line);
+  });
+  const purpose=record.purpose==="promotion"?"Promotion":"Newcomer: Yes";
+  const method=record.method==="office"?"Office: face to face":record.method==="camera"?"Web Camera: Yes":record.method==="telephone"?"Telephone*":"";
+  setCell(c(7,1,0),method);
+  setCell(c(7,0,1), "Purpose of interview:", {append:true});
+  setCell(c(7,1,1),purpose);
+  setCell(c(7,0,2),"Completed by:",{append:true});
+  setCell(c(7,1,2),iv.name,{append:true});
+  setCell(c(7,2,2),iv.position,{append:true});
+  setCell(c(7,3,2),date(iv.date),{append:true});
+  return new XMLSerializer().serializeToString(doc);
+}
+
 function fillCE(xml, record) {
   const doc=new DOMParser().parseFromString(xml,"application/xml");
   if(doc.getElementsByTagName("parsererror").length) throw new Error("The original DOCX document.xml is malformed.");
@@ -152,6 +237,19 @@ function fillCE(xml, record) {
   setCell(c(7,3,2),formDate(iv.date),{append:true});
   return new XMLSerializer().serializeToString(doc);
 }
+async function mstTemplateBlob(record) {
+  const response=await fetch("./assets/templates/Form-001-MST-Word-Template.docx",{cache:"no-store"});
+  if(!response.ok) throw new Error("Could not load the original Form 001 MST Word template (HTTP "+response.status+").");
+  const entries=await readZip(new Uint8Array(await response.arrayBuffer()));
+  const target=entries.find(e=>e.name==="word/document.xml");
+  if(!target) throw new Error("The original MST Word template has no word/document.xml part.");
+  if(target.method!==8) throw new Error("Unsupported compression method in original MST DOCX document.xml.");
+  const source=await transform(target.compressed,"deflate-raw","inflate");
+  const updated=new TextEncoder().encode(fillMST(new TextDecoder().decode(source),record));
+  target.compressed=await transform(updated,"deflate-raw","deflate");target.usize=updated.length;target.csize=target.compressed.length;target.crc=crc32(updated);
+  return writeZip(entries);
+}
+
 async function ceTemplateBlob(record) {
   const response=await fetch(TEMPLATE_URL,{cache:"no-store"});
   if(!response.ok) throw new Error("Could not load the original Form 001 Rev.2 template (HTTP "+response.status+").");
@@ -181,7 +279,7 @@ function genericXml(r) {
 }
 export async function downloadWordReport(record) {
   if(!record||!record.candidate) throw new TypeError("A valid interview record is required.");
-  const blob=record.module==="CE"?await ceTemplateBlob(record):genericXml(record);
+  const blob=record.module==="CE"?await ceTemplateBlob(record):record.module==="MST"?await mstTemplateBlob(record):genericXml(record);
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="Form-001-"+record.module+"-"+(escName(record.candidate.name)||"Candidate")+"-"+(escName(record.candidate.date)||"Interview")+".docx";
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
