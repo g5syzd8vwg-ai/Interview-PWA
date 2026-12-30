@@ -1,0 +1,31 @@
+name: MST Word report validation
+
+on:
+  push:
+    branches: [main, 'feature/mst-word-report-reference-layout']
+    paths:
+      - 'mst-word-report.mjs'
+      - 'word-report.mjs'
+      - 'tests/mst-word-report.test.mjs'
+      - 'modules/mst/adapter.mjs'
+      - '.github/workflows/mst-word-report-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mst-word-report:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Check MST Word modules
+        run: |
+          node --check mst-word-report.mjs
+          node --check word-report.mjs
+          node --check tests/mst-word-report.test.mjs
+      - name: Test generated MST Word DOCX structure and values
+        run: node --test tests/mst-word-report.test.mjs
