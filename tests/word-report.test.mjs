@@ -37,3 +37,21 @@ test("CE template asset is present in the Pages deployment package", async () =>
   assert.ok(workflow.includes("cp -R data modules platform assets dist/"));
   assert.ok(workflow.includes("'assets/**'"));
 });
+
+test("MST Word export uses the approved Master Form 001 template and maps its questionnaire data", () => {
+  assert.ok(source.includes("Form-001-MST-Word-Template.docx"));
+  assert.ok(source.includes("function fillMST(xml, record)"));
+  assert.ok(source.includes("MST_FORM_SECTIONS"));
+  assert.ok(source.includes('record.sections?.[String(section.formNo)]'));
+  assert.ok(source.includes("record.additionalBankQuestions"));
+  assert.ok(source.includes("record.auditorQuestions"));
+  assert.ok(source.includes("inspectionIndexes = [0, 1, 2, 3, 4, 6, 7, 8, 12]"));
+  assert.ok(source.includes('record.module==="MST"?await mstTemplateBlob(record):genericXml(record)'));
+  assert.ok(!source.includes("Section undefined: undefined"));
+});
+
+test("MST Word template asset is packaged as an actual DOCX file", async () => {
+  const template = await readFile(new URL("../assets/templates/Form-001-MST-Word-Template.docx", import.meta.url));
+  assert.ok(template.length > 50000);
+  assert.equal(template.subarray(0, 2).toString("ascii"), "PK");
+});
