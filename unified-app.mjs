@@ -1668,7 +1668,7 @@ function bindUI() {
   $("#editor-content").addEventListener("input", event => {
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
   });
-  $("#editor-content").addEventListener("change", event => {
+  $("#editor-content").addEventListener("change", async event => {
     const inspection = event.target.closest("[data-inspection]");
     if (inspection && state.activeRecord?.module === "CE") {
       const item = state.activeRecord.inspectionExperience[Number(inspection.dataset.inspection)];
