@@ -1668,7 +1668,7 @@ function bindUI() {
   $("#editor-content").addEventListener("input", event => {
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
   });
-  $("#editor-content").addEventListener("change", event => {
+  $("#editor-content").addEventListener("change", async event => {
     const inspection = event.target.closest("[data-inspection]");
     if (inspection && state.activeRecord?.module === "CE") {
       const item = state.activeRecord.inspectionExperience[Number(inspection.dataset.inspection)];
@@ -1681,6 +1681,20 @@ function bindUI() {
     if (replacement && replacement.value) {
       replaceQuestion(replacement.dataset.questionReplacement, replacement.value)
         .catch(error => showToast(error.message, true));
+      return;
+    }
+    const addBankQuestion = event.target.closest("[data-add-bank-question]");
+    if (addBankQuestion && addBankQuestion.value && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
+      const sectionNumber = Number(addBankQuestion.dataset.addBankQuestion);
+      try {
+        const next = await state.activeAdapter.addBankQuestion(state.activeRecord, sectionNumber, addBankQuestion.value);
+        state.activeRecord = next;
+        state.dirty = true;
+        renderEditor(next, state.activeAdapter);
+        queueSave();
+      } catch (error) {
+        showToast(error.message, true);
+      }
       return;
     }
     if (event.target.matches("[data-path]")) applyEditorField(event.target);
@@ -1704,16 +1718,6 @@ function bindUI() {
       }));
       state.dirty = true;
       renderEditor(record, state.activeAdapter);
-      queueSave();
-      return;
-    }
-    const addBankQuestion = event.target.closest("[data-add-bank-question]");
-    if (addBankQuestion && addBankQuestion.value && state.activeRecord && !readOnlyRecord(state.activeRecord)) {
-      const sectionNumber = Number(addBankQuestion.dataset.addBankQuestion);
-      const next = await state.activeAdapter.addBankQuestion(state.activeRecord, sectionNumber, addBankQuestion.value);
-      state.activeRecord = next;
-      state.dirty = true;
-      renderEditor(next, state.activeAdapter);
       queueSave();
       return;
     }

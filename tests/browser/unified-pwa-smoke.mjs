@@ -48,6 +48,24 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   if (await grade.count()) await grade.first().selectOption("Good");
   await waitSaved();
 
+  // Selecting an additional approved-bank question must create a separate
+  // card with its own auditor comment and evaluation in every module.
+  let additionalBankComment = "";
+  const bankSelector = page.locator("select[data-add-bank-question]").first();
+  assert.ok(await bankSelector.count(), moduleId + " must expose an in-section approved-question selector.");
+  const bankQuestionId = await bankSelector.locator('option:not([value=""])').first().getAttribute("value");
+  assert.ok(bankQuestionId, moduleId + " must expose an eligible additional approved-bank question.");
+  await bankSelector.selectOption(bankQuestionId);
+  const additionalCard = page.locator(".question-card").filter({ hasText: "Additional approved question" }).last();
+  await additionalCard.waitFor({ state: "visible", timeout: 10000 });
+  const additionalCommentField = additionalCard.locator('textarea[data-path$=".comment"]');
+  await additionalCommentField.waitFor({ state: "visible" });
+  additionalBankComment = "Synthetic approved-bank auditor comment — " + moduleId;
+  await additionalCommentField.fill(additionalBankComment);
+  const additionalEvaluation = additionalCard.locator('select[data-path$=".evaluation"], select[data-path$=".grade"]');
+  await additionalEvaluation.selectOption("Good");
+  await waitSaved();
+
   if (moduleId === "CE") {
     const priorQuestion = await page.locator(".question-card").first().locator(".question-text").textContent();
     await page.locator('[data-question-random="1"]').click();
@@ -81,6 +99,12 @@ async function createAndEdit({ moduleId, profileId, rank, fieldPath }) {
   await row.locator('[data-open-record]').click();
   await visible("#editor-view");
   assert.equal(await page.locator('[data-path="candidate.name"]').inputValue(), name);
+  const restoredAdditionalCard = page.locator(".question-card").filter({ hasText: "Additional approved question" }).last();
+  assert.equal(
+    await restoredAdditionalCard.locator('textarea[data-path$=".comment"]').inputValue(),
+    additionalBankComment,
+    moduleId + " additional approved question auditor comment must persist after reopening the interview."
+  );
   if (fieldPath) {
     assert.equal(
       await page.locator(`[data-path="${fieldPath}"]`).inputValue(),
