@@ -9,6 +9,7 @@ on:
       - 'service-worker.js'
       - 'unified-app.mjs'
       - 'word-report.mjs'
+      - 'mst-word-report.mjs'
       - 'unified.css'
       - 'data/**'
       - 'modules/**'
@@ -52,7 +53,7 @@ jobs:
           cp manifest.webmanifest service-worker.js dist/
           cp unified-app.mjs unified.css dist/
           cp -R data modules platform assets dist/
-          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js word-report.mjs dist/
+          cp ce-report.js eow-report.js oow-report.js mst-report.mjs mst-pdf-core.mjs print-common.js storage.js vault-backup.js word-report.mjs mst-word-report.mjs dist/
           touch dist/.nojekyll
           test -f dist/index.html
           test -f dist/word-report.mjs
